@@ -14,14 +14,7 @@ export class UserModel extends BaseModel {
     if (data.email) {
       const existing_user = await this.find_by_email(data.email)
 
-      if (!existing_user)
-        throw new AppError({
-          message: SYSTEM_MESSAGES.USER_NOT_FOUND,
-          status_code: STATUS_CODES.NOT_FOUND,
-          code: ERROR_CODES.USER_NOT_FOUND,
-        })
-
-      if (existing_user.id !== id)
+      if (existing_user && existing_user.id !== id)
         throw new AppError({
           message: SYSTEM_MESSAGES.USER_ALREADY_EXISTS,
           status_code: STATUS_CODES.CONFLICT,
