@@ -15,7 +15,9 @@ export async function register_consul_service(
   const service_id = `${config.service_name}-${config.service_port}`
 
   // Use service name when not on localhost
-  const service_address = config_vars.is_dev ? "localhost" : config.service_name
+  const service_address = config_vars.SERVICE_DISCOVERY_USE_LOCALHOST
+    ? "localhost"
+    : config.service_name
 
   const body = {
     Name: config.service_name,

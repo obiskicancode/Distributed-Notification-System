@@ -24,7 +24,7 @@ export class Fetch {
 
   async fetch_service(service_name: string) {
     // Replace unreachable IPs with localhost
-    const host = config.is_dev
+    const host = config.SERVICE_DISCOVERY_USE_LOCALHOST
       ? "localhost"
       : this.service.ServiceAddress || this.service.Address
 

@@ -5,8 +5,8 @@ services:
     container_name: dns-consul
     command: agent -server -ui -node=server-1 -bootstrap-expect=1 -client=0.0.0.0
     ports:
-      - "8500:8500" # UI/API
-      - "8600:8600/udp" # DNS
+      - "127.0.0.1:8500:8500" # UI/API
+      - "127.0.0.1:8600:8600/udp" # DNS
     healthcheck:
       test: ["CMD", "consul", "members"]
       interval: 10s
@@ -22,10 +22,10 @@ services:
     container_name: dns-rabbitmq
     hostname: my-rabbit
     ports:
-      - "5672:5672" # AMQP
-      - "15672:15672" # Dashboard
+      - "127.0.0.1:5672:5672" # AMQP
+      - "127.0.0.1:15672:15672" # Dashboard
     env_file:
-      - .env.production
+      - .env
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
@@ -46,7 +46,7 @@ services:
     image: redis:7.4.2-alpine
     container_name: dns-redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     command: redis-server --save 60 1 --loglevel warning
     volumes:
       - redis-data:/data
@@ -64,9 +64,9 @@ services:
     image: mysql:8.0
     container_name: dns-mysql
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     env_file:
-      - .env.production
+      - .env
     command: --default-authentication-plugin=mysql_native_password
     volumes:
       - mysql-data:/var/lib/mysql
@@ -85,10 +85,13 @@ services:
       context: ./
       dockerfile: services/gateway-service/Dockerfile
     container_name: dns-gateway
+    environment:
+      NODE_ENV: development
+      SERVICE_DISCOVERY_USE_LOCALHOST: "false"
     ports:
       - "3000:3000"
     env_file:
-      - .env.production
+      - .env
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -105,10 +108,13 @@ services:
       context: ./
       dockerfile: services/email-service/Dockerfile
     container_name: dns-email-service
+    environment:
+      NODE_ENV: development
+      SERVICE_DISCOVERY_USE_LOCALHOST: "false"
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     env_file:
-      - .env.production
+      - .env
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -123,10 +129,13 @@ services:
       context: ./
       dockerfile: services/template-service/Dockerfile
     container_name: dns-template-service
+    environment:
+      NODE_ENV: development
+      SERVICE_DISCOVERY_USE_LOCALHOST: "false"
     ports:
-      - "3002:3002"
+      - "127.0.0.1:3002:3002"
     env_file:
-      - .env.production
+      - .env
     depends_on:
       mysql:
         condition: service_healthy
@@ -141,10 +150,13 @@ services:
       context: ./
       dockerfile: services/push-service/Dockerfile
     container_name: dns-push-service
+    environment:
+      NODE_ENV: development
+      SERVICE_DISCOVERY_USE_LOCALHOST: "false"
     ports:
-      - "3003:3003"
+      - "127.0.0.1:3003:3003"
     env_file:
-      - .env.production
+      - .env
     depends_on:
       mysql:
         condition: service_healthy
@@ -161,10 +173,13 @@ services:
       context: ./
       dockerfile: services/user-service/Dockerfile
     container_name: dns-user-service
+    environment:
+      NODE_ENV: development
+      SERVICE_DISCOVERY_USE_LOCALHOST: "false"
     ports:
-      - "3004:3004"
+      - "127.0.0.1:3004:3004"
     env_file:
-      - .env.production
+      - .env
     depends_on:
       mysql:
         condition: service_healthy

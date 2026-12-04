@@ -40,93 +40,93 @@ help:
 # Docker management (production)
 # ----------------------------
 build:
-	docker-compose build
+	docker compose -f dev.compose.yml build
 
 # Build single services
 build-gateway-service:
-	docker-compose build gateway-service
+	docker compose -f dev.compose.yml build gateway-service
 
 build-email-service:
-	docker-compose build email-service
+	docker compose -f dev.compose.yml build email-service
 
 build-template-service:
-	docker-compose build template-service
+	docker compose -f dev.compose.yml build template-service
 
 build-user-service:
-	docker-compose build user-service
+	docker compose -f dev.compose.yml build user-service
 
 build-push-service:
-	docker-compose build push-service
+	docker compose -f dev.compose.yml build push-service
 
 up:
-	docker-compose up -d
+	docker compose -f dev.compose.yml up -d
 
 up-build:
-	docker-compose up -d --build
+	docker compose -f dev.compose.yml up -d --build
 
 down:
-	docker-compose down
+	docker compose -f dev.compose.yml down
 
 restart:
-	docker-compose restart
+	docker compose -f dev.compose.yml restart
 
 logs:
-	docker-compose logs -f
+	docker compose -f dev.compose.yml logs -f
 
 logs-gateway:
-	docker-compose logs -f gateway-service
+	docker compose -f dev.compose.yml logs -f gateway-service
 
 logs-email:
-	docker-compose logs -f email-service
+	docker compose -f dev.compose.yml logs -f email-service
 
 logs-template:
-	docker-compose logs -f template-service
+	docker compose -f dev.compose.yml logs -f template-service
 
 logs-user:
-	docker-compose logs -f user-service
+	docker compose -f dev.compose.yml logs -f user-service
 
 logs-push:
-	docker-compose logs -f push-service
+	docker compose -f dev.compose.yml logs -f push-service
 
 logs-rabbitmq:
-	docker-compose logs -f rabbitmq
+	docker compose -f dev.compose.yml logs -f rabbitmq
 
 logs-mysql:
-	docker-compose logs -f mysql
+	docker compose -f dev.compose.yml logs -f mysql
 
 clean:
-	docker-compose down -v
+	docker compose -f dev.compose.yml down -v
 	docker system prune -f
 
 ps:
-	docker-compose ps
+	docker compose -f dev.compose.yml ps
 
 # ----------------------------
 # Single service shells
 # ----------------------------
 shell-gateway:
-	docker-compose exec gateway-service sh
+	docker compose -f dev.compose.yml exec gateway-service sh
 
 shell-email:
-	docker-compose exec email-service sh
+	docker compose -f dev.compose.yml exec email-service sh
 
 shell-template:
-	docker-compose exec template-service sh
+	docker compose -f dev.compose.yml exec template-service sh
 
 shell-user:
-	docker-compose exec user-service sh
+	docker compose -f dev.compose.yml exec user-service sh
 
 shell-push:
-	docker-compose exec push-service sh
+	docker compose -f dev.compose.yml exec push-service sh
 
 shell-mysql:
-	docker-compose exec mysql mysql -u template_user -p
+	docker compose -f dev.compose.yml exec mysql mysql -u template_user -p
 
 # ----------------------------
 # Infrastructure services (for local development)
 # ----------------------------
 infra:
-	docker-compose up -d mysql rabbitmq redis consul
+	docker compose -f dev.compose.yml up -d mysql rabbitmq redis consul
 	@echo "Infrastructure services started. Access:"
 	@echo "  MySQL:    localhost:3306"
 	@echo "  RabbitMQ: localhost:5672 (Management: http://localhost:15672)"
@@ -137,24 +137,24 @@ infra:
 # Rebuild specific service
 # ----------------------------
 rebuild-gateway:
-	docker-compose build --no-cache gateway-service
-	docker-compose up -d gateway-service
+	docker compose -f dev.compose.yml build --no-cache gateway-service
+	docker compose -f dev.compose.yml up -d gateway-service
 
 rebuild-email:
-	docker-compose build --no-cache email-service
-	docker-compose up -d email-service
+	docker compose -f dev.compose.yml build --no-cache email-service
+	docker compose -f dev.compose.yml up -d email-service
 
 rebuild-template:
-	docker-compose build --no-cache template-service
-	docker-compose up -d template-service
+	docker compose -f dev.compose.yml build --no-cache template-service
+	docker compose -f dev.compose.yml up -d template-service
 
 rebuild-user:
-	docker-compose build --no-cache user-service
-	docker-compose up -d user-service
+	docker compose -f dev.compose.yml build --no-cache user-service
+	docker compose -f dev.compose.yml up -d user-service
 
 rebuild-push:
-	docker-compose build --no-cache push-service
-	docker-compose up -d push-service
+	docker compose -f dev.compose.yml build --no-cache push-service
+	docker compose -f dev.compose.yml up -d push-service
 
 # ----------------------------
 # Health check

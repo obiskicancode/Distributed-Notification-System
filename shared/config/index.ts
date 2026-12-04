@@ -8,6 +8,8 @@ export const config = {
   // ENVIRONMENT
   is_dev,
   is_prod,
+  SERVICE_DISCOVERY_USE_LOCALHOST:
+    process.env.SERVICE_DISCOVERY_USE_LOCALHOST === "true",
 
   // SERVICES
   TEMPLATE_SERVICE: "template-service",
