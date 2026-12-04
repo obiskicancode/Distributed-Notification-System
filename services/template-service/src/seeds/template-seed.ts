@@ -1,7 +1,7 @@
 import logger from "@dns/shared/utils/logger"
-import { TemplateDataSource } from "../config/datasource"
-import { db_destroy, db_init } from "../config/db"
-import { Template, TemplateType } from "../entities/template-entity"
+import { TemplateDataSource } from "../config/datasource.js"
+import { db_destroy, db_init } from "../config/db.js"
+import { Template, TemplateType } from "../entities/template-entity.js"
 
 const wrapEmail = (
   title: string,

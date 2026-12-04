@@ -1,7 +1,7 @@
 import logger from "@dns/shared/utils/logger"
-import app from "./app"
-import { close_connection, consume_queue } from "./queue/rabbitmq"
-import { send_push_notification } from "./utils/send_push"
+import app from "./app.js"
+import { close_connection, consume_queue } from "./queue/rabbitmq.js"
+import { send_push_notification } from "./utils/send_push.js"
 
 import { config } from "@dns/shared/config/index"
 import {

@@ -1,7 +1,7 @@
 import { config } from "@dns/shared/config/index"
 import "reflect-metadata"
 import { DataSource } from "typeorm"
-import { User } from "../entities/user-entity"
+import { User } from "../entities/user-entity.js"
 
 export const UserDataSource = new DataSource({
   type: "mysql",

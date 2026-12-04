@@ -6,9 +6,9 @@ import {
 import { setup_graceful_shutdown } from "@dns/shared/utils/graceful-shutdown"
 import logger from "@dns/shared/utils/logger"
 
-import app from "./app"
-import send_mail from "./lib/helpers/send_mail"
-import { close_connection, consume_queue } from "./queue/rabbitmq"
+import app from "./app.js"
+import send_mail from "./lib/helpers/send_mail.js"
+import { close_connection, consume_queue } from "./queue/rabbitmq.js"
 
 const consul_config = {
   service_name: config.EMAIL_SERVICE,

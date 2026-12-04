@@ -5,13 +5,13 @@ import * as STATUS_CODES from "@dns/shared/constants/status-codes"
 import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
 import AppError from "@dns/shared/utils/AppError"
 
-import { UserModel } from "../models/user.model"
+import { UserModel } from "../models/user.model.js"
 import {
   push_token_schema,
   update_preferences_schema,
   update_user_schema,
   user_schema,
-} from "../schemas/user.schema"
+} from "../schemas/user.schema.js"
 
 const user_id = (request: FastifyRequest) => {
   return request.headers["x-user-id"] as string

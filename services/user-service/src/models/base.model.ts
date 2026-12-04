@@ -1,5 +1,5 @@
-import { UserDataSource } from "../config/datasource"
-import { User as UserEntity } from "../entities/user-entity"
+import { UserDataSource } from "../config/datasource.js"
+import { User as UserEntity } from "../entities/user-entity.js"
 
 const userRepository = UserDataSource.getRepository(UserEntity)
 export class BaseModel {

@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios"
 
-import * as STATUS_CODES from "../constants/status-codes"
+import * as STATUS_CODES from "../constants/status-codes.js"
 
 const breaker_filter = (err: unknown) => {
   if (isAxiosError(err)) {

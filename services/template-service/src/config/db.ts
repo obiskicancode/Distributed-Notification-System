@@ -1,6 +1,6 @@
 import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
 import logger from "@dns/shared/utils/logger"
-import { TemplateDataSource } from "./datasource"
+import { TemplateDataSource } from "./datasource.js"
 
 export const db_init = async () => {
   try {

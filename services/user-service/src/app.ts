@@ -5,8 +5,8 @@ import Fastify from "fastify"
 
 import { config } from "@dns/shared/config/index"
 import error_handler from "@dns/shared/utils/error_handler"
-import auth_routes from "./routes/auth.routes"
-import user_route from "./routes/user.routes"
+import auth_routes from "./routes/auth.routes.js"
+import user_route from "./routes/user.routes.js"
 
 import * as STATUS_CODES from "@dns/shared/constants/status-codes"
 import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"

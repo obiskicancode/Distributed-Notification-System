@@ -8,7 +8,7 @@ import { logging_middleware } from "@dns/shared/middleware/logging.middleware"
 import health_schema from "@dns/shared/schemas/health-schema"
 import error_handler from "@dns/shared/utils/error_handler"
 
-import template_routes from "./routes/template_route"
+import template_routes from "./routes/template_route.js"
 const app = Fastify({ logger: false })
 
 // Add logging middleware

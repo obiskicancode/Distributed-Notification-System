@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify"
-import logger from "../utils/logger"
-import { sanitize_object } from "../utils/sanitizer"
+import logger from "../utils/logger.js"
+import { sanitize_object } from "../utils/sanitizer.js"
 
 // eslint-disable-next-line @typescript-eslint/require-await
 export async function logging_middleware(

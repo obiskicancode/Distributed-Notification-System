@@ -5,9 +5,9 @@ import AppError from "@dns/shared/utils/AppError"
 import bcrypt from "bcrypt"
 
 import { FastifyInstance } from "fastify"
-import { UserDataSource } from "../config/datasource"
-import { User as UserEntity } from "../entities/user-entity"
-import { BaseModel } from "./base.model"
+import { UserDataSource } from "../config/datasource.js"
+import { User as UserEntity } from "../entities/user-entity.js"
+import { BaseModel } from "./base.model.js"
 
 const userRepository = UserDataSource.getRepository(UserEntity)
 

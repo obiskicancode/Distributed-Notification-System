@@ -5,8 +5,8 @@ import {
 } from "@dns/shared/utils/consul"
 import { setup_graceful_shutdown } from "@dns/shared/utils/graceful-shutdown"
 import logger from "@dns/shared/utils/logger"
-import app from "./app"
-import { db_destroy, db_init } from "./config/db"
+import app from "./app.js"
+import { db_destroy, db_init } from "./config/db.js"
 
 const consul_config = {
   service_name: config.USER_SERVICE,

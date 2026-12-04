@@ -13,7 +13,7 @@ import {
 import {
   validate_device_token,
   type PushNotificationPayload,
-} from "../utils/send_push"
+} from "../utils/send_push.js"
 
 interface PushQueueMessage {
   template_code: string
