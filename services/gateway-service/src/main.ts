@@ -1,3 +1,4 @@
+import { require_internal_secret } from "@dns/shared/utils/internal-auth"
 import { config } from "@dns/shared/config/index"
 import * as STATUS_CODES from "@dns/shared/constants/status-codes"
 import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
@@ -14,6 +15,7 @@ import helmet from "helmet"
 import { AppModule } from "./app.module"
 
 async function bootstrap() {
+  require_internal_secret()
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter(),

@@ -1,3 +1,4 @@
+import { require_internal_secret } from "@dns/shared/utils/internal-auth"
 import logger from "@dns/shared/utils/logger"
 import app from "./app.js"
 import { close_connection, consume_queue } from "./queue/rabbitmq.js"
@@ -18,6 +19,7 @@ const consul_config = {
 }
 
 const start = async () => {
+  require_internal_secret()
   try {
     await app.listen({ port: config.PUSH_SERVICE_PORT, host: config.HOST })
     logger.info(`Push service listening on port ${config.PUSH_SERVICE_PORT}`)

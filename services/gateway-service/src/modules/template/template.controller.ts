@@ -14,7 +14,7 @@ export class TemplateController {
   @All("templates*")
   async templateRoutes(@Req() request: FastifyRequest) {
     const service = await discover_service(config.TEMPLATE_SERVICE)
-    const fetch_service = new Fetch(service, request)
+    const fetch_service = new Fetch(service, request, true)
     const data = await fetch_service.fetch_service(config.TEMPLATE_SERVICE)
 
     return data

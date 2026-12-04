@@ -1,3 +1,4 @@
+import { require_internal_secret } from "@dns/shared/utils/internal-auth"
 import { config } from "@dns/shared/config/index"
 import {
   deregister_consul_service,
@@ -18,6 +19,7 @@ const consul_config = {
 }
 
 const start = async () => {
+  require_internal_secret()
   try {
     await app.listen({ port: config.EMAIL_SERVICE_PORT, host: config.HOST })
     logger.info(`Email service listening on port ${config.EMAIL_SERVICE_PORT}`)

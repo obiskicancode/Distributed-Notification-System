@@ -1,3 +1,5 @@
+import { is_internal_request } from "@dns/shared/utils/internal-auth"
+import AppError from "@dns/shared/utils/AppError"
 import * as statusCodes from "@dns/shared/constants/status-codes"
 import * as sysMsg from "@dns/shared/constants/system-message"
 import { type FastifyInstance } from "fastify"
@@ -19,6 +21,14 @@ import {
 } from "../schemas/template.schema.js"
 
 const template_routes = (fastify: FastifyInstance) => {
+  fastify.addHook("preHandler", (request, _reply, done) => {
+    if (!is_internal_request(request.headers["x-internal-secret"]))
+      throw new AppError({
+        message: "Unauthorized service request",
+        status_code: 401,
+      })
+    done()
+  })
   fastify.get(
     "/",
     {

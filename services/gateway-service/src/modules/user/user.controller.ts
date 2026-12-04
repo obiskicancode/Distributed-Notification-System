@@ -21,7 +21,7 @@ export class UserController {
   @All("users*")
   async userRoutes(@Req() request: AuthenticatedRequest) {
     const service = await discover_service(config.USER_SERVICE)
-    const fetch_service = new Fetch(service, request)
+    const fetch_service = new Fetch(service, request, true)
     const data = await fetch_service.fetch_service(config.USER_SERVICE)
 
     if (request.method !== "GET")

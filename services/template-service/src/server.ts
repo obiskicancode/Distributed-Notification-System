@@ -1,3 +1,4 @@
+import { require_internal_secret } from "@dns/shared/utils/internal-auth"
 import { config } from "@dns/shared/config/index"
 import {
   deregister_consul_service,
@@ -16,6 +17,7 @@ const consul_config = {
 }
 
 const start = async () => {
+  require_internal_secret()
   try {
     await app.ready()
     await db_init()

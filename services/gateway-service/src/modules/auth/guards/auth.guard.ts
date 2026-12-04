@@ -1,3 +1,4 @@
+import { is_internal_request } from "@dns/shared/utils/internal-auth"
 import { config } from "@dns/shared/config/index"
 import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
 import {
@@ -9,7 +10,10 @@ import {
 import { Reflector } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { FastifyRequest } from "fastify"
-import { IS_INTERNAL_KEY } from "../../../decorators/isInternal.decorator"
+import {
+  INTERNAL_ONLY_KEY,
+  IS_INTERNAL_KEY,
+} from "../../../decorators/isInternal.decorator"
 import { IS_PUBLIC_KEY } from "../../../decorators/public.decorator"
 import { UserService } from "../../user/user.service"
 
@@ -43,16 +47,20 @@ export class AuthGuard implements CanActivate {
       [handler, class_ref],
     )
 
-    if (allow_internal) {
-      const internal_header = request.headers["x-internal-secret"]
-      if (internal_header === config.INTERNAL_SERVICE_SECRET) {
-        return true
-      }
-    }
-
-    if (is_public) {
+    const internal_only = this.reflector.getAllAndOverride<boolean>(
+      INTERNAL_ONLY_KEY,
+      [handler, class_ref],
+    )
+    if (
+      (allow_internal || internal_only) &&
+      is_internal_request(request.headers["x-internal-secret"])
+    ) {
       return true
     }
+    if (internal_only)
+      throw new UnauthorizedException(
+        "Internal service authentication required",
+      )
 
     // extract request
     const token = this.extract_token_from_header(request)
@@ -71,7 +79,9 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException(SYSTEM_MESSAGES.INVALID_AUTH_TOKEN)
     }
 
-    const user = await this.userService.get_user(payload?.sub)
+    if (!payload?.sub)
+      throw new UnauthorizedException(SYSTEM_MESSAGES.INVALID_AUTH_TOKEN)
+    const user = await this.userService.get_user(payload.sub)
 
     request["user"] = user
     request.headers["x-user-id"] = user.id

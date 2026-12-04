@@ -1,3 +1,4 @@
+import { is_internal_request } from "@dns/shared/utils/internal-auth"
 import { FastifyInstance, FastifyRequest } from "fastify"
 
 import * as ERROR_CODES from "@dns/shared/constants/error-codes"
@@ -21,6 +22,11 @@ const user_route = (fastify: FastifyInstance) => {
   const user_model = new UserModel()
 
   fastify.addHook("preHandler", (request, _reply, done) => {
+    if (!is_internal_request(request.headers["x-internal-secret"]))
+      throw new AppError({
+        message: "Unauthorized service request",
+        status_code: 401,
+      })
     const id = request.headers["x-user-id"]
     if (!id)
       throw new AppError({

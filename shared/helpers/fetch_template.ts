@@ -34,7 +34,9 @@ export const fetch_template = (template_code: string) => {
         service.ServiceAddress || service.Address
       }:${service.ServicePort}/api/v1/templates/${template_code}`
 
-      const res = await axios.get<{ data: ITemplate }>(url)
+      const res = await axios.get<{ data: ITemplate }>(url, {
+        headers: { "x-internal-secret": config.INTERNAL_SERVICE_SECRET },
+      })
 
       return res.data.data
     } catch (error) {

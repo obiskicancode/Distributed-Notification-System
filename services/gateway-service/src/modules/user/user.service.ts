@@ -31,7 +31,7 @@ export class UserService {
       query: {},
     } as unknown as FastifyRequest
 
-    const fetch = new Fetch(service, mockRequest)
+    const fetch = new Fetch(service, mockRequest, true)
     const data = (await fetch.fetch_service(config.USER_SERVICE)) as {
       data: IUser
     }

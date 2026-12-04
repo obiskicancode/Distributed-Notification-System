@@ -12,7 +12,11 @@ export class Fetch {
   private request: FastifyRequest
   private httpService: HttpService
 
-  constructor(service: Service, request: FastifyRequest) {
+  constructor(
+    service: Service,
+    request: FastifyRequest,
+    private readonly trusted = false,
+  ) {
     this.httpService = new HttpService()
     this.service = service
     this.request = request
@@ -30,6 +34,11 @@ export class Fetch {
     const cleanHeaders = { ...this.request.headers }
     delete cleanHeaders["content-length"]
     delete cleanHeaders["host"]
+    // Only the gateway may supply the service credential.
+    delete cleanHeaders["x-internal-secret"]
+    if (this.trusted)
+      cleanHeaders["x-internal-secret"] = config.INTERNAL_SERVICE_SECRET
+    else delete cleanHeaders["x-user-id"]
 
     const res = await circuit_breaker<AxiosResponse>(
       () =>
