@@ -5,9 +5,8 @@ import { GlobalFilter } from "./common/exceptions/filters/global-filter"
 import { LoggingInterceptor } from "./common/interceptors/logging.interceptor"
 
 import { config } from "@dns/shared/config/index"
-import { CacheModule } from "@nestjs/cache-manager"
 import { JwtModule } from "@nestjs/jwt"
-import { redisStore } from "cache-manager-redis-store"
+import { RedisModule } from "./providers/redis.provider"
 
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler"
 import { DEFAULT_LIMIT } from "./config/throttler.config"
@@ -25,18 +24,7 @@ import { SwaggerModule } from "./swagger/swaggerModule"
       global: true,
       secret: config.JWT_ACCESS_SECRET,
     }),
-    CacheModule.registerAsync({
-      useFactory: async () => ({
-        store: await redisStore({
-          socket: {
-            host: config.REDIS_HOST,
-            port: config.REDIS_PORT,
-          },
-          ttl: 0,
-        }),
-      }),
-      isGlobal: true,
-    }),
+    RedisModule,
     ThrottlerModule.forRoot({ throttlers: [DEFAULT_LIMIT] }),
     UserModule,
     NotificationsModule,

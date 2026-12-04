@@ -1,9 +1,9 @@
-import { Cache, CACHE_MANAGER } from "@nestjs/cache-manager"
-import { Controller, Get, Inject } from "@nestjs/common"
+import { RedisService } from "../providers/redis.provider"
+import { Controller, Get } from "@nestjs/common"
 
 @Controller("swagger")
 export class SwaggerController {
-  constructor(@Inject(CACHE_MANAGER) private cache: Cache) {}
+  constructor(private readonly cache: RedisService) {}
 
   @Get("health")
   async health() {

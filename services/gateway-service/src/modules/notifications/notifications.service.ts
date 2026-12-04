@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto"
 import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
-import { Inject, Injectable, NotFoundException } from "@nestjs/common"
-
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common"
 import { RabbitMQProvider } from "../../providers/rabbitmq.provider"
-
-import logger from "@dns/shared/utils/logger"
-import { Cache, CACHE_MANAGER } from "@nestjs/cache-manager"
+import { RedisService } from "../../providers/redis.provider"
 import { UserService } from "../user/user.service"
 import { UpdateNotificationStatusDto } from "./dto/notification-status.dto"
 import { CreateNotificationDto, NotificationType } from "./dto/notification.dto"
@@ -21,12 +24,23 @@ export enum NotificationStatus {
   FAILED = "failed",
 }
 
+interface NotificationRecord {
+  request_id: string
+  user_id: string
+  delivery_id: string
+  status: NotificationStatus
+  notification_type: NotificationType
+  priority?: number
+  timestamp: string
+  error?: string | null
+}
+
 @Injectable()
 export class NotificationsService {
-  CACHE_TTL_MS = 24 * 60 * 60 * 1000
+  readonly CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
   constructor(
-    @Inject(CACHE_MANAGER) private cache: Cache,
+    private readonly cache: RedisService,
     private readonly rabbitmq: RabbitMQProvider,
     private readonly userService: UserService,
   ) {}
@@ -40,18 +54,12 @@ export class NotificationsService {
       request_id,
       priority,
     } = payload
-
-    // find user
     const user = await this.userService.get_user(user_id)
-
     const pref_key =
       notification_type === NotificationType.EMAIL
         ? "email_notification_enabled"
         : "push_notification_enabled"
-    if (
-      !user.preferences ||
-      !(user.preferences as Record<string, boolean>)[pref_key]
-    ) {
+    if (!user.preferences?.[pref_key]) {
       return {
         success: true,
         message: `${notification_type} ${SYSTEM_MESSAGES.NOTIFICATIONS_DISABLED}`,
@@ -59,121 +67,111 @@ export class NotificationsService {
       }
     }
 
-    const key = this.notification_key(request_id)
-    const existing =
-      ((await this.cache.get(key)) as Record<string, unknown> | null) || null
-
-    const active_statuses = Object.values(NotificationStatus).filter(
-      status => status !== NotificationStatus.FAILED,
-    )
-
-    if (existing) {
-      if (
-        active_statuses.includes(
-          existing.status as Exclude<
-            NotificationStatus,
-            NotificationStatus.FAILED
-          >,
+    const key = this.notification_key(user_id, notification_type, request_id)
+    const record: NotificationRecord = {
+      request_id,
+      user_id,
+      notification_type,
+      priority,
+      delivery_id: randomUUID(),
+      status: NotificationStatus.PENDING,
+      timestamp: new Date().toISOString(),
+    }
+    // SET NX is shared by all gateway replicas; only its winner may publish.
+    if (!(await this.cache.reserve(key, record, this.CACHE_TTL_MS))) {
+      const existing = await this.cache.get<NotificationRecord>(key)
+      if (!existing)
+        throw new ConflictException(
+          "Notification reservation changed; retry the request",
         )
-      ) {
-        return {
-          success: true,
-          message: SYSTEM_MESSAGES.NOTIFICATION_ALREADY_PROCESSED,
-          data: existing,
-        }
+      return {
+        success: true,
+        message:
+          existing.status === NotificationStatus.FAILED
+            ? SYSTEM_MESSAGES.NOTIFICATION_PREVIOUSLY_FAILED
+            : SYSTEM_MESSAGES.NOTIFICATION_ALREADY_PROCESSED,
+        data: this.public_record(existing),
       }
-      if (existing.status === NotificationStatus.FAILED) {
-        return {
-          success: true,
-          message: SYSTEM_MESSAGES.NOTIFICATION_PREVIOUSLY_FAILED,
-          data: existing,
-        }
-      }
-    } else {
-      await this.cache.set(
-        key,
-        {
-          request_id,
-          status: NotificationStatus.PENDING,
-          notification_type,
-          priority,
-          timestamp: new Date().toISOString(),
-        },
-        this.CACHE_TTL_MS,
-      )
     }
 
     try {
-      this.rabbitmq.publish({
+      await this.rabbitmq.publish({
         routingKey: notification_type,
         data: {
-          notification_type,
+          ...record,
           email: user.email,
-          user_id: user?.id,
           template_code,
           variables,
-          push_tokens: user?.push_tokens,
-          request_id,
-          priority,
+          push_tokens: user.push_tokens,
         },
         options: { priority },
       })
-
-      return {
-        success: true,
-        message: `${notification_type} ${SYSTEM_MESSAGES.NOTIFICATION_QUEUED}`,
-        data: { request_id, notification_type, priority },
-      }
-    } catch (error) {
-      logger.error(error)
-      return {
-        success: false,
-        message: SYSTEM_MESSAGES.QUEUE_PUBLISH_FAILED,
-        data: { request_id, notification_type, priority },
-      }
+    } catch {
+      // A rejected publication must not leave a pending record blocking retries.
+      await this.cache.release(key, record.delivery_id)
+      throw new ServiceUnavailableException(
+        SYSTEM_MESSAGES.QUEUE_PUBLISH_FAILED,
+      )
+    }
+    return {
+      success: true,
+      message: `${notification_type} ${SYSTEM_MESSAGES.NOTIFICATION_QUEUED}`,
+      data: { request_id, notification_type, priority },
     }
   }
 
   async update_status(
-    notification_type: string,
+    notification_type: NotificationType,
     body: UpdateNotificationStatusDto,
   ): Promise<NotificationResponse> {
-    const { request_id, status, timestamp, error } = body
-    const key = this.notification_key(request_id)
-    const existing =
-      ((await this.cache.get(key)) as Record<string, unknown> | null) || {}
-
-    const record = {
-      ...existing,
-      status,
-      error: error || null,
-      timestamp: timestamp || new Date().toISOString(),
-    }
-
-    await this.cache.set(key, record, this.CACHE_TTL_MS)
-
+    const { request_id, user_id, delivery_id, status, timestamp, error } = body
+    const key = this.notification_key(user_id, notification_type, request_id)
+    const updated = await this.cache.update_status(
+      key,
+      delivery_id,
+      {
+        status,
+        error: error || null,
+        timestamp: timestamp || new Date().toISOString(),
+      },
+      this.CACHE_TTL_MS,
+    )
+    if (!updated)
+      throw new NotFoundException(SYSTEM_MESSAGES.NOTIFICATION_NOT_FOUND)
     return {
       success: true,
       message: `${notification_type} ${SYSTEM_MESSAGES.NOTIFICATION_STATUS_UPDATED}`,
-      data: { key, status, error },
+      data: { request_id, status },
     }
   }
 
-  async get_status(request_id: string): Promise<NotificationResponse> {
-    const key = this.notification_key(request_id)
-
-    const data = (await this.cache.get(key)) as Record<string, unknown>
+  async get_status(
+    request_id: string,
+    user_id: string,
+    notification_type: NotificationType,
+  ): Promise<NotificationResponse> {
+    const data = await this.cache.get<NotificationRecord>(
+      this.notification_key(user_id, notification_type, request_id),
+    )
     if (!data)
       throw new NotFoundException(SYSTEM_MESSAGES.NOTIFICATION_NOT_FOUND)
-
     return {
       success: true,
       message: SYSTEM_MESSAGES.NOTIFICATION_RETRIEVED,
-      data,
+      data: this.public_record(data),
     }
   }
 
-  private notification_key = (id: string) => {
-    return `notification:${id}`
+  private public_record(record: NotificationRecord): Record<string, unknown> {
+    const { delivery_id: _delivery_id, ...data } = record
+    return data
+  }
+
+  private notification_key(
+    user_id: string,
+    type: NotificationType,
+    id: string,
+  ) {
+    return `notification:${user_id}:${type}:${encodeURIComponent(id)}`
   }
 }

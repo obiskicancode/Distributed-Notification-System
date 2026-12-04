@@ -1,5 +1,4 @@
 import {
-  IsArray,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -7,6 +6,9 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Min,
+  Max,
+  MaxLength,
 } from "class-validator"
 
 export enum NotificationType {
@@ -33,13 +35,12 @@ export class CreateNotificationDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   request_id: string
 
   @IsOptional()
   @IsInt()
-  priority: number
-
-  @IsOptional()
-  @IsArray()
-  push_tokens?: string[]
+  @Min(0)
+  @Max(10)
+  priority?: number
 }

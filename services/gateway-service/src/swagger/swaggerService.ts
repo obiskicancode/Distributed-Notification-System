@@ -1,8 +1,8 @@
 import { config as config_vars } from "@dns/shared/config/index"
 import discover_service from "@dns/shared/utils/discover_service"
 import logger from "@dns/shared/utils/logger"
-import { Cache, CACHE_MANAGER } from "@nestjs/cache-manager"
-import { INestApplication, Inject, Injectable } from "@nestjs/common"
+import { RedisService } from "../providers/redis.provider"
+import { INestApplication, Injectable } from "@nestjs/common"
 import { HttpAdapterHost } from "@nestjs/core"
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
 import { FastifyReply, FastifyRequest } from "fastify"
@@ -15,7 +15,7 @@ export class SwaggerGateway {
   private readonly CACHE_TTL_MS = 60 * 1000
 
   constructor(
-    @Inject(CACHE_MANAGER) private cache: Cache,
+    private readonly cache: RedisService,
     private readonly adapterHost: HttpAdapterHost,
   ) {}
 
@@ -143,7 +143,7 @@ export class SwaggerGateway {
       },
     )
 
-    SwaggerModule.setup("docs", app, null as any, {
+    SwaggerModule.setup("docs", app, gatewayDocument, {
       customSiteTitle: "DNS API Documentation",
       customCss: ".swagger-ui .topbar { display: none }",
       swaggerOptions: {

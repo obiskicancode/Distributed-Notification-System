@@ -1,10 +1,10 @@
 import { config } from "@dns/shared/config/index"
-import { All, Controller, Inject, Req } from "@nestjs/common"
+import { All, Controller, Req } from "@nestjs/common"
 import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from "@nestjs/swagger"
 import { FastifyRequest } from "fastify"
 
 import discover_service from "@dns/shared/utils/discover_service"
-import { Cache, CACHE_MANAGER } from "@nestjs/cache-manager"
+import { RedisService } from "../../providers/redis.provider"
 import { Fetch } from "../../common/fetch"
 
 interface AuthenticatedRequest extends FastifyRequest {
@@ -15,7 +15,7 @@ interface AuthenticatedRequest extends FastifyRequest {
 @ApiBearerAuth("JWT-auth")
 @Controller()
 export class UserController {
-  constructor(@Inject(CACHE_MANAGER) private readonly cache: Cache) {}
+  constructor(private readonly cache: RedisService) {}
 
   @ApiExcludeEndpoint()
   @All("users*")

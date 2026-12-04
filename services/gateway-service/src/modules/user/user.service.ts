@@ -1,13 +1,13 @@
 import { config } from "@dns/shared/config/index"
 import discover_service from "@dns/shared/utils/discover_service"
-import { Cache, CACHE_MANAGER } from "@nestjs/cache-manager"
-import { Inject, Injectable } from "@nestjs/common"
+import { RedisService } from "../../providers/redis.provider"
+import { Injectable } from "@nestjs/common"
 import type { FastifyRequest } from "fastify"
 import { Fetch } from "../../common/fetch"
 
 @Injectable()
 export class UserService {
-  constructor(@Inject(CACHE_MANAGER) private readonly cache: Cache) {}
+  constructor(private readonly cache: RedisService) {}
 
   async get_user(id: string) {
     const service = await discover_service(config.USER_SERVICE)

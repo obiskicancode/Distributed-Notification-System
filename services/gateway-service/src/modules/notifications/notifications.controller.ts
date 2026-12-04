@@ -1,3 +1,4 @@
+import type { FastifyRequest } from "fastify"
 import {
   Body,
   Controller,
@@ -6,6 +7,10 @@ import {
   HttpStatus,
   Param,
   Post,
+  Req,
+  Query,
+  ParseEnumPipe,
+  ForbiddenException,
 } from "@nestjs/common"
 import {
   ApiBearerAuth,
@@ -17,9 +22,12 @@ import {
 } from "@nestjs/swagger"
 import { Throttle } from "@nestjs/throttler"
 import { SENSITIVE_LIMIT } from "../../config/throttler.config"
-import { AllowInternal } from "../../decorators/isInternal.decorator"
+import {
+  AllowInternal,
+  InternalOnly,
+} from "../../decorators/isInternal.decorator"
 import { UpdateNotificationStatusDto } from "./dto/notification-status.dto"
-import { CreateNotificationDto } from "./dto/notification.dto"
+import { CreateNotificationDto, NotificationType } from "./dto/notification.dto"
 import {
   NotificationResponse,
   NotificationsService,
@@ -44,7 +52,12 @@ export class NotificationsController {
   @Throttle({ default: SENSITIVE_LIMIT })
   @Post("/send")
   @HttpCode(HttpStatus.ACCEPTED)
-  queueNotification(@Body() body: CreateNotificationDto) {
+  queueNotification(
+    @Body() body: CreateNotificationDto,
+    @Req() request: FastifyRequest & { user?: IUser },
+  ) {
+    if (request.user && request.user.id !== body.user_id)
+      throw new ForbiddenException("Cannot send notifications for another user")
     return this.notificationService.handle_notification(body)
   }
 
@@ -61,10 +74,12 @@ export class NotificationsController {
   @ApiResponse({ status: 201, description: "Status updated successfully" })
   @ApiResponse({ status: 404, description: "Notification not found" })
   @Throttle({ default: SENSITIVE_LIMIT })
+  @InternalOnly()
   @Post("/:notification_preference/status")
   @HttpCode(HttpStatus.CREATED)
   updateStatus(
-    @Param("notification_preference") notification_preference: string,
+    @Param("notification_preference", new ParseEnumPipe(NotificationType))
+    notification_preference: NotificationType,
     @Body() body: UpdateNotificationStatusDto,
   ): Promise<NotificationResponse> {
     return this.notificationService.update_status(notification_preference, body)
@@ -83,7 +98,20 @@ export class NotificationsController {
   @Get("/:request_id")
   getStatus(
     @Param("request_id") request_id: string,
+    @Req() request: FastifyRequest & { user?: IUser },
+    @Query(
+      "notification_type",
+      new ParseEnumPipe(NotificationType, { optional: true }),
+    )
+    notification_type?: NotificationType,
+    @Query("user_id") internal_user_id?: string,
   ): Promise<NotificationResponse> {
-    return this.notificationService.get_status(request_id)
+    const user_id = request.user?.id ?? internal_user_id
+    if (!user_id) throw new ForbiddenException("A user ID is required")
+    return this.notificationService.get_status(
+      request_id,
+      user_id,
+      notification_type ?? NotificationType.EMAIL,
+    )
   }
 }
