@@ -18,7 +18,7 @@ services:
 
   # RabbitMQ: Message Broker
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:4.1.0-alpine
     container_name: dns-rabbitmq
     hostname: my-rabbit
     ports:
@@ -43,7 +43,7 @@ services:
 
   # Redis: Caching
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.2-alpine
     container_name: dns-redis
     ports:
       - "6379:6379"
