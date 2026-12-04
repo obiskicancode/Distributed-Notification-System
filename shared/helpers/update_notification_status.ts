@@ -10,6 +10,9 @@ import logger from "../utils/logger.js"
 
 interface NotificationOptions {
   request_id: string
+  user_id: string
+  delivery_id: string
+  notification_type: "email" | "push"
   status: "delivered" | "failed"
   error?: any
 }
@@ -17,6 +20,9 @@ interface NotificationOptions {
 const update_notification_status = async ({
   status,
   request_id,
+  user_id,
+  delivery_id,
+  notification_type,
   error = null,
 }: NotificationOptions) => {
   const breaker = circuit_breaker(
@@ -25,12 +31,14 @@ const update_notification_status = async ({
         const service = await discover_service(config.GATEWAY_SERVICE)
         const url = `http://${
           service.ServiceAddress || service.Address
-        }:${service.ServicePort}/api/v1/notifications/email/status`
+        }:${service.ServicePort}/api/v1/notifications/${notification_type}/status`
 
         await axios.post<{ data: any }>(
           url,
           {
             request_id,
+            user_id,
+            delivery_id,
             status,
             timestamp: new Date().toISOString(),
             error,

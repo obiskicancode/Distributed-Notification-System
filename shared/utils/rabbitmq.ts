@@ -1,53 +1,133 @@
+import { randomUUID } from "node:crypto"
 import amqplib from "amqplib"
+import type { ConfirmChannel, ConsumeMessage, Options } from "amqplib"
+import { config } from "../config/index.js"
 import logger from "./logger.js"
 
 let connection: amqplib.ChannelModel | null = null
-let channel: amqplib.Channel | null = null
+let channel: ConfirmChannel | null = null
+let connecting: Promise<ConfirmChannel> | null = null
 
-export const get_rabbitmq_channel = async (
+export const get_rabbitmq_channel = (
   connection_url: string,
-): Promise<amqplib.Channel> => {
-  if (connection && channel) return channel
-
-  try {
-    connection = await amqplib.connect(connection_url)
-
-    connection.on("error", (err: Error) => {
-      logger.error(`RabbitMQ connection error: ${err}`)
-      connection = null
-      channel = null
+): Promise<ConfirmChannel> => {
+  if (channel) return Promise.resolve(channel)
+  if (connecting) return connecting
+  connecting = (async () => {
+    const conn = await amqplib.connect(connection_url)
+    connection = conn
+    conn.on("error", (error: Error) =>
+      logger.error(error, "RabbitMQ connection error"),
+    )
+    conn.on("close", () => {
+      if (connection === conn) {
+        connection = null
+        channel = null
+      }
     })
-
-    connection.on("close", () => {
-      logger.warn("RabbitMQ connection closed")
-      connection = null
-      channel = null
+    const ch = await conn.createConfirmChannel()
+    ch.on("error", (error: Error) =>
+      logger.error(error, "RabbitMQ channel error"),
+    )
+    ch.on("close", () => {
+      if (channel === ch) channel = null
     })
+    channel = ch
+    return ch
+  })().finally(() => {
+    connecting = null
+  })
+  return connecting
+}
 
-    channel = await connection.createChannel()
-    logger.info("✅ Connected to RabbitMQ")
+// Each publish has its own confirmation and return handler, including concurrent sends.
+export function publish_confirmed(
+  ch: ConfirmChannel,
+  exchange: string,
+  routing_key: string,
+  content: Buffer,
+  options: Options.Publish = {},
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const messageId = randomUUID()
+    let returned = false
+    const onReturn = (message: ConsumeMessage) => {
+      if (message.properties.messageId === messageId) returned = true
+    }
+    const cleanup = () => {
+      clearTimeout(timer)
+      ch.removeListener("return", onReturn)
+      ch.removeListener("close", onClose)
+    }
+    const onClose = () => {
+      cleanup()
+      reject(new Error("RabbitMQ channel closed before confirmation"))
+    }
+    const timer = setTimeout(() => {
+      cleanup()
+      reject(new Error("RabbitMQ publish confirmation timed out"))
+    }, 10000)
+    ch.on("return", onReturn)
+    ch.once("close", onClose)
+    try {
+      ch.publish(
+        exchange,
+        routing_key,
+        content,
+        { ...options, messageId, persistent: true, mandatory: true },
+        error => {
+          cleanup()
+          if (error || returned)
+            reject(
+              error instanceof Error
+                ? error
+                : new Error(`No queue bound for ${routing_key}`),
+            )
+          else resolve()
+        },
+      )
+    } catch (error) {
+      cleanup()
+      reject(error instanceof Error ? error : new Error(String(error)))
+    }
+  })
+}
 
-    return channel
-  } catch (error) {
-    logger.error(`Failed to connect to RabbitMQ: ${error as Error}`)
-    throw error
+export async function assert_notification_queues(
+  ch: ConfirmChannel,
+): Promise<void> {
+  const exchange = config.NOTIFICATION_EXCHANGE
+  await ch.assertExchange(exchange, "topic", {
+    durable: true,
+    autoDelete: false,
+  })
+  for (const key of [config.EMAIL_ROUTING_KEY, config.PUSH_ROUTING_KEY]) {
+    await ch.assertQueue(`${key}.queue`, {
+      durable: true,
+      deadLetterExchange: exchange,
+      deadLetterRoutingKey: `${key}.failed`,
+    })
+    await ch.bindQueue(`${key}.queue`, exchange, key)
+    await ch.assertQueue(`${key}.wait`, {
+      durable: true,
+      messageTtl: config.NOTIFICATION_RETRY_DELAY,
+      deadLetterExchange: exchange,
+      deadLetterRoutingKey: key,
+    })
+    await ch.bindQueue(`${key}.wait`, exchange, `${key}.wait`)
+    await ch.assertQueue(`${key}.failed`, { durable: true })
+    await ch.bindQueue(`${key}.failed`, exchange, `${key}.failed`)
   }
 }
 
 export const close_rabbitmq_connection = async (): Promise<void> => {
+  const ch = channel
+  const conn = connection
+  channel = null
+  connection = null
   try {
-    if (channel) {
-      await channel.close()
-      logger.info("✅ RabbitMQ channel closed")
-      channel = null
-    }
-    if (connection) {
-      await connection.close()
-      logger.info("✅ RabbitMQ connection closed")
-      connection = null
-    }
-  } catch (error) {
-    logger.error(`Error closing RabbitMQ connection: ${error as Error}`)
-    throw error
+    if (ch) await ch.close()
+  } finally {
+    if (conn) await conn.close()
   }
 }

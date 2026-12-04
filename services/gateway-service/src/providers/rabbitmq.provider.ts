@@ -6,6 +6,8 @@ import logger from "@dns/shared/utils/logger"
 import {
   close_rabbitmq_connection,
   get_rabbitmq_channel,
+  assert_notification_queues,
+  publish_confirmed,
 } from "@dns/shared/utils/rabbitmq"
 import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common"
 import * as amqp from "amqplib"
@@ -20,14 +22,12 @@ interface IPublish<T> {
 
 @Injectable()
 export class RabbitMQProvider implements OnModuleInit, OnModuleDestroy {
-  public channel: amqp.Channel
+  public channel: amqp.ConfirmChannel
 
   async onModuleInit() {
     try {
       this.channel = await get_rabbitmq_channel(config.RABBITMQ_CONNECTION_URL)
-      await this.channel.assertExchange(config.NOTIFICATION_EXCHANGE, "topic", {
-        durable: true,
-      })
+      await assert_notification_queues(this.channel)
     } catch (error) {
       logger.error(error, "❌ Fatal: Could not connect to RabbitMQ")
       throw new CustomException({
@@ -44,12 +44,19 @@ export class RabbitMQProvider implements OnModuleInit, OnModuleDestroy {
     await close_rabbitmq_connection()
   }
 
-  publish<T>({ routingKey: routing_key, options, data }: IPublish<T>) {
-    this.channel.publish(
+  async publish<T>({
+    routingKey: routing_key,
+    options,
+    data,
+  }: IPublish<T>): Promise<void> {
+    const channel = await get_rabbitmq_channel(config.RABBITMQ_CONNECTION_URL)
+    await assert_notification_queues(channel)
+    await publish_confirmed(
+      channel,
       config.NOTIFICATION_EXCHANGE,
       routing_key,
       Buffer.from(JSON.stringify(data)),
-      { ...options, persistent: true },
+      options,
     )
   }
 }

@@ -93,6 +93,7 @@ async function send_push_notification(payload: PushNotificationPayload) {
       errorMessage = error
     }
     logger.error(`FCM send error: ${errorMessage ?? "Unknown error"}`)
+    throw error
   }
 }
 
