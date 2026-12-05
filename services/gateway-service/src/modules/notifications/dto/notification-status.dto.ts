@@ -1,46 +1,67 @@
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import {
-  IsDateString,
+  IsArray,
+  IsBoolean,
   IsEnum,
-  IsNotEmpty,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
+  MaxLength,
+  Min,
 } from "class-validator"
-
-export enum NotificationStatus {
-  DELIVERED = "delivered",
-  FAILED = "failed",
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
+import { NotificationType } from "./notification.dto"
+/**
+ * Request body used by workers to claim a delivery.
+ */
+export class ClaimDeliveryDto {
+  @ApiProperty({ enum: NotificationType })
+  @IsEnum(NotificationType)
+  notification_type: NotificationType
+  @ApiProperty({ format: "uuid" }) @IsUUID() delivery_id: string
 }
-
-export class UpdateNotificationStatusDto {
-  @ApiProperty({ format: "uuid" })
-  @IsUUID()
-  user_id: string
-
-  @ApiProperty({
-    format: "uuid",
-    description: "Delivery ID supplied in the queued worker message",
-  })
-  @IsUUID()
-  delivery_id: string
-
-  @ApiProperty({ example: "welcome-001" })
-  @IsString()
-  @IsNotEmpty()
-  request_id: string
-
-  @ApiProperty({ enum: NotificationStatus })
-  @IsEnum(NotificationStatus)
-  status: NotificationStatus
-
-  @ApiPropertyOptional({ format: "date-time" })
+/**
+ * Delivery outcome reported by a worker.
+ */
+export class CompleteDeliveryDto {
+  @ApiProperty({ format: "uuid" }) @IsUUID() delivery_id: string
+  @ApiProperty({ format: "uuid" }) @IsUUID() attempt_id: string
+  @ApiProperty({ minimum: 0, maximum: 100, type: "integer" })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  accepted: number
+  @ApiPropertyOptional({ type: [String] })
   @IsOptional()
-  @IsDateString()
-  timestamp?: string
-
-  @ApiPropertyOptional({ description: "Provider error when delivery failed" })
+  @IsArray()
+  @IsString({ each: true })
+  failed_tokens?: string[]
+  @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(500)
+  error?: string
+}
+/**
+ * Webhook delivery outcome reported by the webhook worker.
+ */
+export class WebhookResultDto {
+  @ApiPropertyOptional({ type: "integer", minimum: 1, default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  generation?: number
+
+  @ApiProperty({ minimum: 1, maximum: 8, type: "integer" })
+  @IsInt()
+  @Min(1)
+  @Max(8)
+  attempt: number
+  @ApiProperty() @IsBoolean() success: boolean
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   error?: string
 }

@@ -14,9 +14,13 @@ import { FastifyReply, FastifyRequest } from "fastify"
 import { Fetch } from "../common/fetch"
 import { merge_gateway_specs } from "./merge-specs"
 
+/**
+ * Builds and serves the unified OpenAPI document by merging upstream service
+ * specs and caching the result in Redis.
+ */
 @Injectable()
 export class SwaggerGateway {
-  private readonly CACHE_KEY = "swagger:merged-spec:v2"
+  private readonly CACHE_KEY = "swagger:merged-spec:v4"
   private readonly CACHE_TTL_MS = 60 * 1000
 
   constructor(
@@ -24,23 +28,40 @@ export class SwaggerGateway {
     private readonly adapterHost: HttpAdapterHost,
   ) {}
 
+  /**
+   * Registers the gateway's Swagger UI and the unified `/docs/json` endpoint.
+   *
+   * Documentation remains available when the Redis cache is unavailable, but
+   * an incomplete spec is never cached. Only `/docs/json` serves the merged
+   * document; the UI is configured to fetch it and ignore the embedded
+   * Nest-only export.
+   */
   setup(app: INestApplication) {
     const fastifyApp = this.adapterHost.httpAdapter.getInstance()
     const swaggerConfig = new DocumentBuilder()
       .setTitle("DNS Unified API Documentation")
       .setDescription(
-        "Client APIs use bearer access tokens. Login, registration and /health are public. " +
-          "Worker status callbacks require x-internal-secret. Email and push delivery run through RabbitMQ; " +
-          "their services expose health checks and have no direct send HTTP API.",
+        "Register applications using X-Provisioning-Token, then use their management key for HTTP setup. Delivery keys cannot manage credentials or keys. Application backends authenticate with X-API-Key and supply destinations. Templates and provider credentials are application-scoped. Delivery is asynchronous; signed webhooks and status queries report provider acceptance. /health and /docs are public. Internal worker endpoints are excluded.",
       )
-      .setVersion("1.0.0")
-      .addBearerAuth(
-        { type: "http", scheme: "bearer", bearerFormat: "JWT" },
-        "JWT-auth",
+      .setVersion("2.0.0")
+      .addApiKey(
+        {
+          type: "apiKey",
+          in: "header",
+          name: "X-API-Key",
+          description: "Application API key; keep it on your backend",
+        },
+        "application-key",
       )
       .addApiKey(
-        { type: "apiKey", in: "header", name: "x-internal-secret" },
-        "internal-service",
+        {
+          type: "apiKey",
+          in: "header",
+          name: "X-Provisioning-Token",
+          description:
+            "Operator token for application registration and recovery",
+        },
+        "provisioning-token",
       )
       .addTag(
         "Notifications",
@@ -49,7 +70,6 @@ export class SwaggerGateway {
       .build()
 
     const gatewayDocument = SwaggerModule.createDocument(app, swaggerConfig)
-    // This Fastify route is registered directly and is invisible to Nest's scanner.
     gatewayDocument.paths["/health"] = {
       get: {
         operationId: "gatewayHealth",
@@ -72,7 +92,6 @@ export class SwaggerGateway {
     fastifyApp.get(
       "/docs/json",
       async (_request: FastifyRequest, reply: FastifyReply) => {
-        // Documentation stays available if the cache is unavailable.
         try {
           const cached = await this.cache.get<OpenAPIObject>(this.CACHE_KEY)
           if (cached) return reply.send(cached)
@@ -80,10 +99,7 @@ export class SwaggerGateway {
           logger.warn({ err }, "Could not read Swagger cache")
         }
 
-        const serviceNames = [
-          config_vars.TEMPLATE_SERVICE,
-          config_vars.USER_SERVICE,
-        ]
+        const serviceNames = [config_vars.TEMPLATE_SERVICE]
         const unavailable: string[] = []
         const sources = await Promise.all(
           serviceNames.map(async name => {
@@ -111,7 +127,6 @@ export class SwaggerGateway {
           sources.filter(source => source !== undefined),
         )
         if (unavailable.length) {
-          // Never cache an incomplete spec for subsequent healthy requests.
           reply.header(
             "X-Documentation-Unavailable-Services",
             unavailable.join(", "),
@@ -129,12 +144,10 @@ export class SwaggerGateway {
     )
 
     SwaggerModule.setup("docs", app, gatewayDocument, {
-      // Only /docs/json serves the unified spec; avoid a second, incomplete export.
       raw: false,
       customSiteTitle: "DNS API Documentation",
       customCss: ".swagger-ui .topbar { display: none }",
       swaggerOptions: {
-        // Clear the embedded Nest-only spec so the UI fetches the merged document.
         spec: null,
         url: "/docs/json",
         persistAuthorization: true,

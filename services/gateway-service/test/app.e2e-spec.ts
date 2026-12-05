@@ -1,72 +1,106 @@
+import { randomUUID } from "node:crypto"
 import { ValidationPipe } from "@nestjs/common"
 import { APP_GUARD } from "@nestjs/core"
-import { JwtService } from "@nestjs/jwt"
 import {
   FastifyAdapter,
-  NestFastifyApplication,
+  type NestFastifyApplication,
 } from "@nestjs/platform-fastify"
 import { Test } from "@nestjs/testing"
 import { config } from "@dns/shared/config/index"
-import { AuthGuard } from "../src/modules/auth/guards/auth.guard"
+import { StoreError } from "@dns/shared/application/store"
 import { NotificationsController } from "../src/modules/notifications/notifications.controller"
 import { NotificationsService } from "../src/modules/notifications/notifications.service"
-import { UserService } from "../src/modules/user/user.service"
-import { RabbitMQProvider } from "../src/providers/rabbitmq.provider"
+import { InternalController } from "../src/modules/notifications/internal.controller"
+import { ApplicationGuard } from "../src/modules/applications/application.guard"
+import { ApplicationStore } from "../src/modules/applications/application.service"
 import { RedisService } from "../src/providers/redis.provider"
+import { GlobalFilter } from "../src/common/exceptions/filters/global-filter"
+import { SwaggerGateway } from "../src/swagger/swaggerService"
+import { fetch_template } from "@dns/shared/helpers/fetch_template"
+import { RabbitMQProvider } from "../src/providers/rabbitmq.provider"
+import { payload_hash } from "@dns/shared/application/crypto"
 
-const owner = "11111111-1111-4111-8111-111111111111"
-const other = "22222222-2222-4222-8222-222222222222"
+jest.mock("@dns/shared/helpers/fetch_template", () => ({
+  fetch_template: jest.fn(),
+}))
+const appA = { id: randomUUID(), name: "App A", rate_limit: 100 },
+  appB = { id: randomUUID(), name: "App B", rate_limit: 100 }
+const id = randomUUID(),
+  delivery_id = randomUUID()
 const payload = {
   notification_type: "email",
-  user_id: owner,
-  request_id: "request",
-  template_code: "welcome",
-  variables: {},
+  recipient: { email: "ada@example.com" },
+  request_id: "order-123",
+  template_code: "confirmation",
+  variables: { name: "Ada" },
 }
-describe("Notification HTTP authentication and ownership", () => {
+describe("Application API", () => {
   let app: NestFastifyApplication
-  const records = new Map<string, unknown>()
-  const jwt = new JwtService({ secret: "test-access-secret" })
-  const token = jwt.sign({ sub: owner })
-  const broker = { publish: jest.fn().mockResolvedValue(undefined) }
+  const records = new Map<string, any>()
+  const store = {
+    authenticate: jest.fn((key: unknown) => {
+      if (key !== "key-a" && key !== "key-b")
+        return Promise.reject(
+          new StoreError(401, "Invalid application API key"),
+        )
+      return Promise.resolve(key === "key-a" ? appA : appB)
+    }),
+    existing: jest.fn((application_id: string, input: any, hash: string) => {
+      const row = records.get(application_id + input.request_id)
+      if (row && row.hash !== hash)
+        return Promise.reject(
+          new StoreError(409, "request_id was already used"),
+        )
+      return Promise.resolve(row?.data)
+    }),
+    configuration_id: jest.fn(() => Promise.resolve("config-a")),
+    enqueue: jest.fn(
+      (application_id: string, input: any, hash: string, template: any) => {
+        const data = {
+          notification_id: id,
+          application_id,
+          request_id: input.request_id,
+          notification_type: input.notification_type,
+          status: "queued",
+          template_version: template.version,
+        }
+        records.set(application_id + input.request_id, { hash, data })
+        return Promise.resolve(data)
+      },
+    ),
+    get_notification: jest.fn((_id: string, application_id: string) => {
+      const row = records.get(application_id + "order-123")
+      return row
+        ? Promise.resolve(row.data)
+        : Promise.reject(new StoreError(404, "Notification not found"))
+    }),
+    claim_outbox: jest.fn(() => Promise.resolve([])),
+    claim_delivery: jest.fn(() => Promise.resolve({ state: "done" })),
+    finish_delivery: jest.fn(() => Promise.resolve({ retry: false })),
+  }
+  const redis = {
+    get: jest.fn(() => Promise.resolve(undefined)),
+    set: jest.fn(() => Promise.resolve()),
+    client: { eval: jest.fn(() => Promise.resolve(1)) },
+  }
   beforeAll(async () => {
-    config.JWT_ACCESS_SECRET = "test-access-secret"
-    config.INTERNAL_SERVICE_SECRET = "test-internal-secret"
+    config.INTERNAL_SERVICE_SECRET = "test-worker-secret"
+    jest.mocked(fetch_template).mockResolvedValue({
+      id: randomUUID(),
+      name: "confirmation",
+      version: 1,
+      subject: "Hello",
+      body: "Hello",
+    })
     const module = await Test.createTestingModule({
-      controllers: [NotificationsController],
+      controllers: [NotificationsController, InternalController],
       providers: [
         NotificationsService,
-        { provide: APP_GUARD, useClass: AuthGuard },
-        { provide: JwtService, useValue: jwt },
-        {
-          provide: UserService,
-          useValue: {
-            get_user: jest.fn((id: string) =>
-              Promise.resolve({
-                id,
-                email: "test@example.com",
-                preferences: { email_notification_enabled: true },
-              }),
-            ),
-          },
-        },
-        { provide: RabbitMQProvider, useValue: broker },
-        {
-          provide: RedisService,
-          useValue: {
-            get: (key: string) => Promise.resolve(records.get(key)),
-            reserve: (key: string, value: unknown) => {
-              if (records.has(key)) return Promise.resolve(false)
-              records.set(key, value)
-              return Promise.resolve(true)
-            },
-            release: (key: string) => {
-              records.delete(key)
-              return Promise.resolve()
-            },
-            update_status: () => Promise.resolve(false),
-          },
-        },
+        SwaggerGateway,
+        { provide: APP_GUARD, useClass: ApplicationGuard },
+        { provide: ApplicationStore, useValue: store },
+        { provide: RedisService, useValue: redis },
+        { provide: RabbitMQProvider, useValue: { publish: jest.fn() } },
       ],
     }).compile()
     app = module.createNestApplication<NestFastifyApplication>(
@@ -80,62 +114,158 @@ describe("Notification HTTP authentication and ownership", () => {
         transform: true,
       }),
     )
+    app.useGlobalFilters(new GlobalFilter())
+    app.get(SwaggerGateway).setup(app)
     await app.init()
     await app.getHttpAdapter().getInstance().ready()
   })
   afterAll(async () => {
     await app.close()
   })
-  it("requires authentication", async () => {
-    const response = await app.inject({
-      method: "POST",
-      url: "/api/v1/notifications/send",
-      payload,
-    })
-    expect(response.statusCode).toBe(401)
+  it("requires an application key and rejects legacy bearer/shared-secret access", async () => {
+    for (const headers of [
+      {},
+      { authorization: "Bearer obsolete" },
+      { "x-internal-secret": "test-worker-secret" },
+    ]) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/v1/notifications/send",
+        headers,
+        payload,
+      })
+      expect(response.statusCode).toBe(401)
+    }
   })
-  it("rejects cross-user sends", async () => {
+  it("accepts direct destinations, ignores spoofed application headers and pins a template", async () => {
     const response = await app.inject({
       method: "POST",
       url: "/api/v1/notifications/send",
-      headers: { authorization: `Bearer ${token}` },
-      payload: { ...payload, user_id: other },
-    })
-    expect(response.statusCode).toBe(403)
-    expect(broker.publish).not.toHaveBeenCalled()
-  })
-  it("queues and retrieves a notification for its owner", async () => {
-    const response = await app.inject({
-      method: "POST",
-      url: "/api/v1/notifications/send",
-      headers: { authorization: `Bearer ${token}` },
+      headers: { "x-api-key": "key-a", "x-application-id": appB.id },
       payload,
     })
     expect(response.statusCode).toBe(202)
-    const result = await app.inject({
-      method: "GET",
-      url: "/api/v1/notifications/request",
-      headers: { authorization: `Bearer ${token}` },
-    })
-    expect(result.statusCode).toBe(200)
-    expect(result.json().data.user_id).toBe(owner)
-    expect(result.json().data).not.toHaveProperty("delivery_id")
+    expect(response.json().data.application_id).toBe(appA.id)
+    expect(fetch_template).toHaveBeenCalledWith(
+      "confirmation",
+      appA.id,
+      "email",
+      undefined,
+    )
+    expect(store.enqueue).toHaveBeenCalledTimes(1)
   })
-  it("hides the record from other authenticated users", async () => {
-    const result = await app.inject({
-      method: "GET",
-      url: `/api/v1/notifications/request?user_id=${owner}`,
-      headers: { authorization: `Bearer ${jwt.sign({ sub: other })}` },
-    })
-    expect(result.statusCode).toBe(404)
-  })
-  it("does not allow a user token to update delivery status", async () => {
-    const result = await app.inject({
+  it("returns the same notification for retries and rejects changed payloads", async () => {
+    const first = await app.inject({
       method: "POST",
-      url: "/api/v1/notifications/email/status",
-      headers: { authorization: `Bearer ${token}` },
-      payload: {},
+      url: "/api/v1/notifications/send",
+      headers: { "x-api-key": "key-a" },
+      payload,
     })
-    expect(result.statusCode).toBe(401)
+    expect(first.statusCode).toBe(202)
+    expect(store.enqueue).toHaveBeenCalledTimes(1)
+    const changed = await app.inject({
+      method: "POST",
+      url: "/api/v1/notifications/send",
+      headers: { "x-api-key": "key-a" },
+      payload: { ...payload, variables: { name: "Bob" } },
+    })
+    expect(changed.statusCode).toBe(409)
   })
+  it("isolates status queries by application", async () => {
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `/api/v1/notifications/${id}`,
+          headers: { "x-api-key": "key-a" },
+        })
+      ).statusCode,
+    ).toBe(200)
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `/api/v1/notifications/${id}`,
+          headers: { "x-api-key": "key-b" },
+        })
+      ).statusCode,
+    ).toBe(404)
+  })
+  it("rejects invalid and cross-channel destinations without accepting jobs", async () => {
+    for (const invalid of [
+      { ...payload, user_id: randomUUID() },
+      { ...payload, recipient: { email: "invalid" } },
+      {
+        ...payload,
+        recipient: { email: "ada@example.com", push_tokens: ["token"] },
+      },
+      { ...payload, variables: { name: 123 } },
+    ]) {
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: "/api/v1/notifications/send",
+            headers: { "x-api-key": "key-a" },
+            payload: invalid,
+          })
+        ).statusCode,
+      ).toBe(400)
+    }
+  })
+  it("keeps worker endpoints separate from application credentials", async () => {
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: `/api/v1/internal/notifications/${id}/claim`,
+          headers: { "x-api-key": "key-a" },
+          payload: { notification_type: "email", delivery_id },
+        })
+      ).statusCode,
+    ).toBe(401)
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: `/api/v1/internal/notifications/${id}/claim`,
+          headers: { "x-internal-secret": "test-worker-secret" },
+          payload: { notification_type: "email", delivery_id },
+        })
+      ).statusCode,
+    ).toBe(201)
+  })
+  it("enforces application rate limits across keys", async () => {
+    redis.client.eval.mockResolvedValueOnce(101)
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `/api/v1/notifications/${id}`,
+          headers: { "x-api-key": "key-a" },
+        })
+      ).statusCode,
+    ).toBe(429)
+  })
+  /**
+   * Exercises the embedded gateway document through Swagger's init script,
+   * avoiding network discovery; the merge utility is tested separately.
+   */
+  it("publishes application-key Swagger schemas without old user/auth or internal APIs", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/docs/swagger-ui-init.js",
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.body).toContain('"application-key"')
+    expect(response.body).toContain('"recipient"')
+    expect(response.body).not.toContain('"user_id"')
+    expect(response.body).not.toContain("/api/v1/internal")
+    expect(response.body).not.toContain("JWT-auth")
+  })
+})
+it("canonical payload hashing ignores object key order", () => {
+  expect(payload_hash({ a: 1, b: { x: 2, y: 3 } })).toBe(
+    payload_hash({ b: { y: 3, x: 2 }, a: 1 }),
+  )
 })

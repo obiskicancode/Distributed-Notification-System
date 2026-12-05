@@ -1,64 +1,96 @@
+import { Type } from "class-transformer"
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsEmail,
   IsEnum,
   IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
-  IsUUID,
-  Min,
   Max,
   MaxLength,
+  Min,
+  ValidateNested,
 } from "class-validator"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
-
+/**
+ * Notification channels accepted by the public API.
+ */
 export enum NotificationType {
   EMAIL = "email",
   PUSH = "push",
 }
 
+/**
+ * Destination for a notification: an email address or push tokens.
+ */
+export class RecipientDto {
+  @ApiPropertyOptional({ format: "email" })
+  @IsOptional()
+  @IsEmail()
+  email?: string
+  @ApiPropertyOptional({ type: [String], minItems: 1, maxItems: 100 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  @MaxLength(4096, { each: true })
+  push_tokens?: string[]
+}
+/**
+ * Payload for accepting a notification for asynchronous delivery.
+ */
 export class CreateNotificationDto {
-  @ApiProperty({ enum: NotificationType, example: "email" })
+  @ApiProperty({ enum: NotificationType })
   @IsEnum(NotificationType)
-  @IsNotEmpty()
   notification_type: NotificationType
-
   @ApiProperty({
-    format: "uuid",
-    description: "Must match the authenticated user for client requests",
+    type: RecipientDto,
+    description:
+      "Supply email for email notifications, or up to 100 unique push_tokens for push notifications",
   })
-  @IsUUID()
-  @IsNotEmpty()
-  user_id: string
-
-  @ApiProperty({
-    example: "welcome",
-    description: "Template name used by the template service",
-  })
+  @ValidateNested()
+  @Type(() => RecipientDto)
+  @IsObject()
+  recipient: RecipientDto
+  @ApiProperty({ example: "order_confirmation", maxLength: 150 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(150)
   template_code: string
-
+  @ApiPropertyOptional({
+    minimum: 1,
+    type: "integer",
+    description: "Omit to pin the latest version at acceptance",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  template_version?: number
   @ApiProperty({
     type: "object",
     additionalProperties: { type: "string" },
     example: { name: "Ada" },
   })
   @IsObject()
-  @IsNotEmpty()
   variables: Record<string, string>
-
   @ApiProperty({
     maxLength: 200,
-    example: "welcome-001",
+    example: "order-123",
     description:
-      "Idempotency key scoped to user and notification type; records expire after 24 hours",
+      "Idempotency key scoped to application and channel; different payloads with the same key return 409",
   })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   request_id: string
-
   @ApiPropertyOptional({ type: "integer", minimum: 0, maximum: 10 })
   @IsOptional()
   @IsInt()

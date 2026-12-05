@@ -1,15 +1,13 @@
-import { HttpModule } from "@nestjs/axios"
 import { Module } from "@nestjs/common"
-
 import { RabbitMQProvider } from "../../providers/rabbitmq.provider"
-import { UserModule } from "../user/user.module"
 import { NotificationsController } from "./notifications.controller"
+import { InternalController } from "./internal.controller"
 import { NotificationsService } from "./notifications.service"
-
+/**
+ * Module providing public and internal notification routes.
+ */
 @Module({
-  imports: [HttpModule, UserModule],
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, InternalController],
   providers: [NotificationsService, RabbitMQProvider],
-  exports: [],
 })
 export class NotificationsModule {}

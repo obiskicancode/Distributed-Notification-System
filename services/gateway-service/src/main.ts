@@ -14,6 +14,9 @@ import {
 import helmet from "helmet"
 import { AppModule } from "./app.module"
 
+/**
+ * Creates and configures the API gateway, then starts listening.
+ */
 async function bootstrap() {
   require_internal_secret()
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -48,7 +51,6 @@ async function bootstrap() {
     })
   })
 
-  // Global validation pipe
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -57,7 +59,6 @@ async function bootstrap() {
     }),
   )
 
-  // Setup unified Swagger Documentation
   const { SwaggerGateway } = await import("./swagger/swaggerService")
   const swaggerGateway = app.get(SwaggerGateway)
   swaggerGateway.setup(app)
@@ -65,7 +66,6 @@ async function bootstrap() {
   await app.listen(config.GATEWAY_SERVICE_PORT, config.HOST)
   logger.info(`API Gateway listening on PORT ${config.GATEWAY_SERVICE_PORT}`)
 
-  // Setup graceful shutdown
   setup_graceful_shutdown([
     {
       cleanup: async () => {

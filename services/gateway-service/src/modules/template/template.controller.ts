@@ -1,13 +1,18 @@
+import { ManagementWrites } from "../applications/access.decorator"
 import { config } from "@dns/shared/config/index"
 import discover_service from "@dns/shared/utils/discover_service"
 import { All, Controller, Req, Res } from "@nestjs/common"
-import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from "@nestjs/swagger"
+import { ApiSecurity, ApiExcludeEndpoint, ApiTags } from "@nestjs/swagger"
 import { FastifyReply, FastifyRequest } from "fastify"
 
 import { Fetch } from "../../common/fetch"
 
+/**
+ * Authenticated proxy for template-service routes.
+ */
 @ApiTags("Templates")
-@ApiBearerAuth("JWT-auth")
+@ApiSecurity("application-key")
+@ManagementWrites()
 @Controller()
 export class TemplateController {
   @ApiExcludeEndpoint()

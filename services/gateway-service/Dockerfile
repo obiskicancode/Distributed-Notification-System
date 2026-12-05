@@ -1,7 +1,5 @@
-# ----------------------------------------
-# Stage 1: Builder
-# ----------------------------------------
-FROM node:20-alpine AS builder
+# Builder
+FROM node:22-alpine AS builder
 
 # Install pnpm specific version
 RUN npm install -g pnpm@10.20.0
@@ -36,10 +34,8 @@ RUN pnpm --filter @dns/shared run build
 RUN pnpm --filter gateway-service run build
 
 
-# ----------------------------------------
-# Stage 2: Production Runner
-# ----------------------------------------
-FROM node:20-alpine
+# Production Runner
+FROM node:22-alpine
 
 RUN npm install -g pnpm@10.20.0
 
@@ -52,7 +48,7 @@ COPY pnpm-lock.yaml ./
 COPY services/gateway-service/package.json ./services/gateway-service/
 COPY shared/package.json ./shared/
 
-# Surgically remove the 'prepare' script
+# Remove the 'prepare' script
 # This stops Husky from crashing the build, allowing us to remove --ignore-scripts
 RUN npm pkg delete scripts.prepare
 
@@ -64,6 +60,8 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
 # Copy Built Code
 COPY --from=builder /app/services/gateway-service/dist ./services/gateway-service/dist
 COPY --from=builder /app/shared/dist ./shared/dist
+
+COPY scripts/application.mjs ./scripts/application.mjs
 
 EXPOSE 3000
 

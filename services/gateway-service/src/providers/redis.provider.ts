@@ -9,6 +9,9 @@ import {
 } from "@nestjs/common"
 import { createClient } from "redis"
 
+/**
+ * Redis-backed cache and atomic coordination primitives used by the gateway.
+ */
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   readonly client: ReturnType<typeof createClient> = createClient({
@@ -26,19 +29,31 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     if (this.client.isOpen) await this.client.quit()
   }
 
+  /**
+   * Reads and JSON-decodes a cached value.
+   */
   async get<T>(key: string): Promise<T | undefined> {
     const value = await this.client.get(key)
     return value === null ? undefined : (JSON.parse(value) as T)
   }
 
+  /**
+   * Stores a JSON value with a millisecond TTL.
+   */
   async set(key: string, value: unknown, ttl: number) {
     await this.client.set(key, JSON.stringify(value), { PX: ttl })
   }
 
+  /**
+   * Deletes a cache key.
+   */
   async del(key: string) {
     await this.client.del(key)
   }
 
+  /**
+   * Atomically reserves a key when it does not already exist.
+   */
   async reserve(key: string, value: unknown, ttl: number): Promise<boolean> {
     return (
       (await this.client.set(key, JSON.stringify(value), {
@@ -48,6 +63,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     )
   }
 
+  /**
+   * Releases a reservation only when it belongs to the given delivery.
+   */
   async release(key: string, delivery_id: string) {
     await this.client.eval(
       `
@@ -61,6 +79,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     )
   }
 
+  /**
+   * Merges a status patch into a delivery record owned by the caller.
+   *
+   * @returns `false` when the record is missing or owned by another delivery.
+   */
   async update_status(
     key: string,
     delivery_id: string,
@@ -88,6 +111,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
+/**
+ * Global module providing the Redis service.
+ */
 @Global()
 @Module({ providers: [RedisService], exports: [RedisService] })
 export class RedisModule {}

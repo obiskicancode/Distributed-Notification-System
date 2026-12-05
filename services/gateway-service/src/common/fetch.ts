@@ -6,6 +6,13 @@ import { Injectable } from "@nestjs/common"
 import { AxiosResponse } from "axios"
 import { FastifyReply, FastifyRequest } from "fastify"
 import { firstValueFrom } from "rxjs"
+/**
+ * Forwards the current request to an upstream service through a circuit
+ * breaker.
+ *
+ * Caller-supplied tenancy and credentials are stripped. A trusted forwarder
+ * may add the internal service secret and the authenticated application ID.
+ */
 @Injectable()
 export class Fetch {
   private service: Service
@@ -22,23 +29,34 @@ export class Fetch {
     this.request = request
   }
 
+  /**
+   * Proxies the current request to the configured upstream service.
+   *
+   * @param service_name - Service name used for breaker logging.
+   * @param reply - Optional Fastify reply whose status mirrors the upstream.
+   * @returns The upstream response body.
+   */
   async fetch_service(service_name: string, reply?: FastifyReply) {
-    // Replace unreachable IPs with localhost
     const host = config.SERVICE_DISCOVERY_USE_LOCALHOST
       ? "localhost"
       : this.service.ServiceAddress || this.service.Address
 
-    const target_url = `http://${host}:${this.service.ServicePort}${this.request.url}`
+    const target_url = `http://${host}:${this.service.ServicePort}${this.request.url.split("?")[0]}`
 
-    // Clean headers to avoid conflicts
     const cleanHeaders = { ...this.request.headers }
     delete cleanHeaders["content-length"]
     delete cleanHeaders["host"]
-    // Only the gateway may supply the service credential.
     delete cleanHeaders["x-internal-secret"]
-    if (this.trusted)
+    delete cleanHeaders["x-api-key"]
+    delete cleanHeaders["x-application-id"]
+    if (this.trusted) {
       cleanHeaders["x-internal-secret"] = config.INTERNAL_SERVICE_SECRET
-    else delete cleanHeaders["x-user-id"]
+      const application = (
+        this.request as FastifyRequest & { application?: { id: string } }
+      ).application
+      if (application) cleanHeaders["x-application-id"] = application.id
+    }
+    delete cleanHeaders["x-user-id"]
 
     const res = await circuit_breaker<AxiosResponse>(
       () =>
@@ -54,7 +72,6 @@ export class Fetch {
       service_name,
     ).fire()
 
-    // Preserve documented upstream statuses (for example 201 on registration).
     if (reply) reply.code(res.status)
     return res.data as Record<string, unknown>
   }

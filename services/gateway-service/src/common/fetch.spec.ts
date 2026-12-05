@@ -35,7 +35,7 @@ describe("Proxy service credentials", () => {
     spy.mockRestore()
   })
   it("strips caller credentials from public auth proxy requests", async () => {
-    await new Fetch(service, request).fetch_service(config.USER_SERVICE)
+    await new Fetch(service, request).fetch_service(config.TEMPLATE_SERVICE)
     expect(spy.mock.calls[0][0].headers).not.toHaveProperty("x-internal-secret")
     expect(spy.mock.calls[0][0].headers).not.toHaveProperty("x-user-id")
   })
@@ -43,7 +43,9 @@ describe("Proxy service credentials", () => {
     const original = config.INTERNAL_SERVICE_SECRET
     config.INTERNAL_SERVICE_SECRET = "configured"
     try {
-      await new Fetch(service, request, true).fetch_service(config.USER_SERVICE)
+      await new Fetch(service, request, true).fetch_service(
+        config.TEMPLATE_SERVICE,
+      )
       expect(spy.mock.calls[0][0].headers["x-internal-secret"]).toBe(
         "configured",
       )
@@ -58,7 +60,7 @@ describe("Proxy service credentials", () => {
     const code = jest.fn()
     const reply = { code } as unknown as FastifyReply
     const data = await new Fetch(service, request).fetch_service(
-      config.USER_SERVICE,
+      config.TEMPLATE_SERVICE,
       reply,
     )
     expect(code).toHaveBeenCalledWith(201)

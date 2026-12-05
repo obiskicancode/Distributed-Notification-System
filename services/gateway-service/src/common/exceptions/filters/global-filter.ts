@@ -12,9 +12,13 @@ import { isAxiosError } from "axios"
 import { FastifyReply, FastifyRequest } from "fastify"
 import { CustomException } from "../custom/custom-exceptions"
 
+import { StoreError } from "@dns/shared/application/store"
 import { config } from "@dns/shared/config/index"
 import logger from "@dns/shared/utils/logger"
 
+/**
+ * Shape of the JSON body returned for every handled error.
+ */
 interface ErrorResponse {
   success: false
   status_code: number
@@ -27,6 +31,10 @@ interface ErrorResponse {
   stack?: string
 }
 
+/**
+ * Converts store, Nest, custom, and upstream Axios errors into the gateway's
+ * standard error envelope and logs them by severity.
+ */
 @Catch()
 export class GlobalFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -40,8 +48,11 @@ export class GlobalFilter implements ExceptionFilter {
     let details: any
     let is_operational = false
 
-    // Handle CustomException
-    if (exception instanceof CustomException) {
+    if (exception instanceof StoreError) {
+      status_code = exception.status
+      message = exception.message
+      is_operational = status_code < 500
+    } else if (exception instanceof CustomException) {
       const exception_response = exception.getResponse()
       status_code = (exception_response as IError).status_code
       message = (exception_response as IError).message
@@ -50,9 +61,7 @@ export class GlobalFilter implements ExceptionFilter {
         (exception_response as IError).validation ||
         (exception_response as IError).details
       is_operational = true
-    }
-    // Handle NestJS HttpException
-    else if (exception instanceof HttpException) {
+    } else if (exception instanceof HttpException) {
       status_code = exception.getStatus()
       const response = exception.getResponse()
       message =
@@ -60,11 +69,8 @@ export class GlobalFilter implements ExceptionFilter {
           ? response
           : (response as any).message || message
       is_operational = status_code < 500
-    }
-    // Handle Axios errors from external services
-    else if (isAxiosError(exception)) {
+    } else if (isAxiosError(exception)) {
       if (exception.response?.data) {
-        // Service returned an error response
         const axios_data = exception.response.data as IError
         status_code =
           axios_data.status_code || exception.response.status || status_code
@@ -76,14 +82,12 @@ export class GlobalFilter implements ExceptionFilter {
         exception.code === "ECONNREFUSED" ||
         exception.code === "ETIMEDOUT"
       ) {
-        // Network/connection errors
         status_code = HttpStatus.SERVICE_UNAVAILABLE
         message = SYSTEM_MESSAGES.SERVICE_UNAVAILABLE
         error_code = ERROR_CODES.SERVICE_UNAVAILABLE
         details = `Service connection failed: ${exception.message}`
         is_operational = true
       } else {
-        // Other axios errors (e.g., request setup errors)
         status_code = HttpStatus.BAD_GATEWAY
         message = SYSTEM_MESSAGES.BAD_GATEWAY
         error_code = ERROR_CODES.SERVICE_UNAVAILABLE
@@ -95,7 +99,6 @@ export class GlobalFilter implements ExceptionFilter {
     const stack: string | undefined =
       exception instanceof Error ? exception.stack : undefined
 
-    // Structured error logging with context
     const error_context = {
       message,
       status_code,
@@ -109,7 +112,6 @@ export class GlobalFilter implements ExceptionFilter {
       stack,
     }
 
-    // Log based on severity
     if (status_code >= 500) {
       logger.error(error_context, "Server Error")
     } else if (status_code >= 400) {
@@ -118,7 +120,6 @@ export class GlobalFilter implements ExceptionFilter {
       logger.info(error_context, "Error")
     }
 
-    // Build error response
     const error_response: ErrorResponse = {
       success: false,
       status_code: status_code,
@@ -128,17 +129,14 @@ export class GlobalFilter implements ExceptionFilter {
       request_id: request.id,
     }
 
-    // Add error code if available
     if (error_code) {
       error_response.error_code = error_code
     }
 
-    // Add details if available
     if (details) {
       error_response.details = details
     }
 
-    // Include stack trace in development for non-operational errors
     if (config.is_dev && !is_operational && stack) {
       error_response.stack = stack
     }

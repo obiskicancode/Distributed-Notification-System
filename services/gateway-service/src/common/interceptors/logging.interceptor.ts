@@ -10,6 +10,11 @@ import { FastifyReply, FastifyRequest } from "fastify"
 import { Observable } from "rxjs"
 import { tap } from "rxjs/operators"
 
+/**
+ * Logs sanitized request, response, and error details for gateway traffic.
+ *
+ * Internal request responses are intentionally not logged.
+ */
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -20,7 +25,6 @@ export class LoggingInterceptor implements NestInterceptor {
 
     const { method, url, headers, body } = request
 
-    // Sanitize headers and body
     const sanitized_headers = sanitize_object(
       headers as Record<string, unknown>,
     )
@@ -28,7 +32,6 @@ export class LoggingInterceptor implements NestInterceptor {
       ? sanitize_object(body as Record<string, unknown>)
       : null
 
-    // Log request
     logger.info({
       type: "REQUEST",
       method,
@@ -43,12 +46,12 @@ export class LoggingInterceptor implements NestInterceptor {
           const duration = Date.now() - start_time
           const status_code = response.statusCode
 
-          // Sanitize response data
-          const sanitized_response = data
-            ? sanitize_object(data as Record<string, unknown>)
-            : null
+          const sanitized_response = request.url.includes("/internal/")
+            ? null
+            : data
+              ? sanitize_object(data as Record<string, unknown>)
+              : null
 
-          // Log response
           logger.info({
             type: "RESPONSE",
             method,
@@ -62,7 +65,6 @@ export class LoggingInterceptor implements NestInterceptor {
           const duration = Date.now() - start_time
           const status_code = response.statusCode
 
-          // Log error response
           logger.error({
             type: "RESPONSE_ERROR",
             method,

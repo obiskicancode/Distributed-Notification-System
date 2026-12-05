@@ -14,8 +14,18 @@ const methods = [
   "trace",
 ] as const
 
-// Import only routes exposed by the gateway. Namespace components and references
-// so two services can define a schema with the same name without overwriting it.
+/**
+ * Merges upstream service documents into the gateway document.
+ *
+ * Only routes the gateway exposes are imported. Component names and `$ref`s
+ * are namespaced by service so identically named schemas from different
+ * services do not collide, and gateway-supplied authentication headers are
+ * removed from documented operations.
+ *
+ * @param gateway - Base gateway OpenAPI document.
+ * @param sources - Upstream service name and document pairs.
+ * @returns A merged OpenAPI document.
+ */
 export function merge_gateway_specs(
   gateway: OpenAPIObject,
   sources: { name: string; document: OpenAPIObject }[],
@@ -38,23 +48,24 @@ export function merge_gateway_specs(
     }
     const source = rewrite(document) as OpenAPIObject
     for (const [path, pathItem] of Object.entries(source.paths)) {
-      if (!/^\/api\/v1\/(auth|users|templates)(\/|$)/.test(path) || !pathItem)
-        continue
+      if (!/^\/api\/v1\/(templates)(\/|$)/.test(path) || !pathItem) continue
       const item = structuredClone(pathItem)
       delete item.servers
       for (const method of methods) {
         const operation = item[method]
         if (!operation) continue
-        const isPublic = path.startsWith("/api/v1/auth/")
-        operation.security = isPublic ? [] : [{ "JWT-auth": [] }]
+        operation.security = [{ "application-key": [] }]
+        if (!["get", "head"].includes(method))
+          operation.responses["403"] ??= {
+            description: "Application management key required",
+          }
         delete operation.servers
-        // These are supplied by the gateway after authenticating the caller.
         operation.parameters = operation.parameters?.filter(
           parameter =>
             !(
               "name" in parameter &&
               parameter.in === "header" &&
-              ["x-user-id", "x-internal-secret"].includes(
+              ["x-application-id", "x-internal-secret"].includes(
                 parameter.name.toLowerCase(),
               )
             ),
@@ -62,17 +73,16 @@ export function merge_gateway_specs(
         if (operation.operationId)
           operation.operationId = `${namespace}_${operation.operationId}`
         operation.responses["429"] ??= { description: "Too many requests" }
-        if (!isPublic)
-          operation.responses["401"] ??= {
-            description: "Missing or invalid access token",
-          }
+        operation.responses["401"] ??= {
+          description: "Missing or invalid application API key",
+        }
       }
       item.parameters = item.parameters?.filter(
         parameter =>
           !(
             "name" in parameter &&
             parameter.in === "header" &&
-            ["x-user-id", "x-internal-secret"].includes(
+            ["x-application-id", "x-internal-secret"].includes(
               parameter.name.toLowerCase(),
             )
           ),

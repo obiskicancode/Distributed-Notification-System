@@ -13,6 +13,9 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common"
 import * as amqp from "amqplib"
 import { CustomException } from "../common/exceptions/custom/custom-exceptions"
 
+/**
+ * Options for publishing a gateway message.
+ */
 interface IPublish<T> {
   exchange?: string
   options: amqp.Options.Publish
@@ -20,6 +23,9 @@ interface IPublish<T> {
   data: T
 }
 
+/**
+ * Owns the gateway's RabbitMQ connection and publishes confirmed messages.
+ */
 @Injectable()
 export class RabbitMQProvider implements OnModuleInit, OnModuleDestroy {
   public channel: amqp.ConfirmChannel
@@ -44,6 +50,10 @@ export class RabbitMQProvider implements OnModuleInit, OnModuleDestroy {
     await close_rabbitmq_connection()
   }
 
+  /**
+   * Publishes a message to the notification exchange and waits for broker
+   * confirmation.
+   */
   async publish<T>({
     routingKey: routing_key,
     options,
