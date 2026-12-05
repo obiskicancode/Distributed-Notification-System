@@ -2,6 +2,9 @@ import axios from "axios"
 import { config as config_vars } from "../config/index.js"
 import logger from "./logger.js"
 
+/**
+ * Connection details used to register a service with Consul.
+ */
 interface ConsulServiceConfig {
   service_name: string
   service_port: number
@@ -9,12 +12,19 @@ interface ConsulServiceConfig {
   consul_port: number
 }
 
+/**
+ * Registers a service and its health check with the Consul agent.
+ *
+ * The advertised address is `localhost` in local development and the service
+ * name otherwise, so container-to-container discovery resolves correctly.
+ *
+ * @param config - Service identity and Consul connection details.
+ */
 export async function register_consul_service(
   config: ConsulServiceConfig,
 ): Promise<void> {
   const service_id = `${config.service_name}-${config.service_port}`
 
-  // Use service name when not on localhost
   const service_address = config_vars.SERVICE_DISCOVERY_USE_LOCALHOST
     ? "localhost"
     : config.service_name
@@ -45,6 +55,11 @@ export async function register_consul_service(
   )
 }
 
+/**
+ * Removes a service from the Consul catalog during shutdown.
+ *
+ * @param config - Service identity and Consul connection details.
+ */
 export async function deregister_consul_service(
   config: ConsulServiceConfig,
 ): Promise<void> {

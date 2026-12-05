@@ -1,151 +1,173 @@
+import { isAxiosError } from "axios"
 import type { ConfirmChannel, ConsumeMessage } from "amqplib"
+import type {
+  Channel,
+  DeliveryMessage,
+  DeliveryResult,
+  DeliveryTask,
+} from "../application/contracts.js"
 import { config } from "../config/index.js"
-import update_notification_status from "../helpers/update_notification_status.js"
+import { worker_api } from "../helpers/worker_api.js"
 import logger from "./logger.js"
 import {
   assert_notification_queues,
   get_rabbitmq_channel,
   publish_confirmed,
 } from "./rabbitmq.js"
+/**
+ * Alias for the task shape consumed by delivery workers.
+ */
+export type NotificationMessage = DeliveryTask
 
-export interface NotificationMessage {
-  request_id: string
-  user_id: string
-  delivery_id: string
-  notification_type: "email" | "push"
-  template_code: string
-  variables?: Record<string, string>
-  priority?: number
-  email?: string
-  push_tokens?: string[]
-}
-
+/**
+ * Raised when a queue message does not match the expected delivery schema.
+ */
 export class MalformedNotificationError extends Error {}
 
+/**
+ * Parses and validates a delivery queue message.
+ *
+ * @throws {MalformedNotificationError} When the message is invalid.
+ */
 function parse_message(
   msg: ConsumeMessage,
-  type: "email" | "push",
-): NotificationMessage {
-  const data = JSON.parse(msg.content.toString()) as NotificationMessage | null
+  type: Channel,
+): DeliveryMessage & { completion?: DeliveryResult } {
+  const data = JSON.parse(msg.content.toString()) as DeliveryMessage & {
+    completion?: DeliveryResult
+  }
   if (
     !data ||
-    typeof data !== "object" ||
-    ![
-      data.request_id,
-      data.user_id,
-      data.delivery_id,
-      data.template_code,
-    ].every(value => typeof value === "string" && value.length > 0) ||
+    data.schema_version !== 2 ||
     data.notification_type !== type ||
-    (type === "email" && (typeof data.email !== "string" || !data.email)) ||
-    (type === "push" &&
-      (!Array.isArray(data.push_tokens) ||
-        !data.push_tokens.length ||
-        !data.push_tokens.every(
-          token => typeof token === "string" && token.length > 0,
-        )))
-  ) {
+    ![data.notification_id, data.delivery_id].every(
+      value => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value),
+    )
+  )
     throw new MalformedNotificationError("Invalid notification message")
-  }
   return data
 }
-
+/**
+ * Claims, delivers, and acknowledges a single notification message.
+ *
+ * Transient coordination failures are republished to the retry queue instead
+ * of being discarded; malformed or permanently rejected work is dead-lettered.
+ *
+ * @param ch - Confirmed channel the message arrived on.
+ * @param msg - Raw queue message.
+ * @param type - Delivery channel being processed.
+ * @param deliver - Channel-specific provider submission function.
+ */
 export async function process_notification(
   ch: ConfirmChannel,
   msg: ConsumeMessage,
-  type: "email" | "push",
-  deliver: (data: NotificationMessage) => Promise<void>,
+  type: Channel,
+  deliver: (
+    task: DeliveryTask,
+  ) => Promise<Omit<DeliveryResult, "delivery_id" | "attempt_id">>,
 ): Promise<void> {
-  let data: NotificationMessage
+  let data: DeliveryMessage & { completion?: DeliveryResult }
   try {
     data = parse_message(msg, type)
-  } catch (error) {
-    logger.error(
-      error,
-      "Malformed notification; rejecting to dead letter queue",
-    )
+  } catch {
     ch.nack(msg, false, false)
     return
   }
-  const headers = { ...msg.properties.headers }
-  const retries = Number(headers["x-retry-count"] ?? 0)
-  let completed = headers["x-delivery-status"] as
-    | "delivered"
-    | "failed"
-    | undefined
-  let delivery_error = headers["x-delivery-error"] as string | undefined
-
   const retry = async () => {
     await publish_confirmed(
       ch,
       config.NOTIFICATION_EXCHANGE,
       `${type}.wait`,
       Buffer.from(JSON.stringify(data)),
-      {
-        ...msg.properties,
-        headers,
-        priority: data.priority,
-      },
+      { ...msg.properties, headers: { ...msg.properties.headers } },
     )
     ch.ack(msg)
   }
-
   try {
-    if (!completed) {
+    if (!data.completion) {
+      const claimed = await worker_api<
+        { state: "done" | "busy" } | { state: "claimed"; task: DeliveryTask }
+      >(`/notifications/${data.notification_id}/claim`, {
+        notification_type: type,
+        delivery_id: data.delivery_id,
+      })
+      if (claimed.state === "done") {
+        ch.ack(msg)
+        return
+      }
+      if (claimed.state === "busy") {
+        await retry()
+        return
+      }
+      if (claimed.state !== "claimed") throw new Error("Invalid claim response")
+      let result: Omit<DeliveryResult, "delivery_id" | "attempt_id">
       try {
-        await deliver(data)
-        completed = "delivered"
-      } catch (error) {
-        delivery_error = error instanceof Error ? error.message : String(error)
-        if (retries < config.NOTIFICATION_MAX_RETRIES) {
-          headers["x-retry-count"] = retries + 1
-          await retry()
-          return
+        result = await deliver(claimed.task)
+      } catch {
+        result = {
+          accepted: 0,
+          error: `${type} provider submission failed`,
+          ...(type === "push"
+            ? { failed_tokens: claimed.task.recipient.push_tokens }
+            : {}),
         }
-        completed = "failed"
+      }
+      data.completion = {
+        ...result,
+        delivery_id: data.delivery_id,
+        attempt_id: claimed.task.attempt_id,
       }
     }
-    // Preserve completion across status-service outages so deliveries aren't repeated.
-    headers["x-delivery-status"] = completed
-    if (delivery_error) headers["x-delivery-error"] = delivery_error
-    try {
-      await update_notification_status({
-        notification_type: type,
-        request_id: data.request_id,
-        user_id: data.user_id,
-        delivery_id: data.delivery_id,
-        status: completed,
-        error: delivery_error,
-      })
-    } catch (error) {
-      logger.error(error, "Status update failed; retrying status only")
+    const result = await worker_api<{ retry: boolean }>(
+      `/notifications/${data.notification_id}/result`,
+      data.completion,
+    )
+    if (result.retry) {
+      delete data.completion
       await retry()
+    } else ch.ack(msg)
+  } catch (error) {
+    if (
+      isAxiosError(error) &&
+      [400, 404].includes(error.response?.status ?? 0)
+    ) {
+      ch.nack(msg, false, false)
       return
     }
-    if (completed === "failed") ch.nack(msg, false, false)
-    else ch.ack(msg)
-  } catch (error) {
-    logger.error(error, "Retry publication failed; retaining original message")
-    // If the channel has closed, RabbitMQ requeues the unacknowledged original.
+    logger.warn(
+      { notification_id: data.notification_id },
+      "Delivery coordination unavailable; retrying without discarding work",
+    )
     try {
-      ch.nack(msg, false, true)
+      await retry()
     } catch {
-      /* Channel already closed. */
+      try {
+        ch.nack(msg, false, true)
+      } catch {
+        /* ignore: channel closed, unacknowledged work is requeued */
+      }
     }
   }
 }
-
+/**
+ * Starts consuming notification messages for a delivery channel.
+ *
+ * @param type - Delivery channel to consume.
+ * @param deliver - Channel-specific provider submission function.
+ */
 export async function consume_notifications(
-  type: "email" | "push",
-  deliver: (data: NotificationMessage) => Promise<void>,
+  type: Channel,
+  deliver: (
+    task: DeliveryTask,
+  ) => Promise<Omit<DeliveryResult, "delivery_id" | "attempt_id">>,
 ): Promise<void> {
   const ch = await get_rabbitmq_channel(config.RABBITMQ_CONNECTION_URL)
   await assert_notification_queues(ch)
   await ch.prefetch(10)
   await ch.consume(`${type}.queue`, msg => {
     if (msg)
-      void process_notification(ch, msg, type, deliver).catch(error =>
-        logger.error(error, "Notification consumer failed"),
+      void process_notification(ch, msg, type, deliver).catch(() =>
+        logger.error("Notification consumer failed"),
       )
   })
 }

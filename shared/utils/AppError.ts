@@ -1,3 +1,6 @@
+/**
+ * Construction options for an {@link AppError}.
+ */
 interface AppErrorOptions {
   message: string
   status_code: number
@@ -7,6 +10,13 @@ interface AppErrorOptions {
   is_operational?: boolean
 }
 
+/**
+ * Error type used by the services to carry an HTTP status code and
+ * machine-readable metadata to the shared error handlers.
+ *
+ * Operational errors are safe to expose to clients; non-operational errors
+ * are reported as generic internal failures.
+ */
 class AppError extends Error {
   status_code: number
   is_operational: boolean

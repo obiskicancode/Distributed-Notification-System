@@ -1,3 +1,6 @@
+/**
+ * Field-name fragments that must never appear in logs or API responses.
+ */
 export const sensitive_fields = [
   "password",
   "token",
@@ -11,8 +14,20 @@ export const sensitive_fields = [
   "x-user-id",
   "x-api-key",
   "auth",
+  "private_key",
+  "ciphertext",
+  "recipient",
+  "variables",
+  "configuration",
 ]
 
+/**
+ * Recursively replaces values whose keys contain a sensitive field fragment
+ * with a redaction marker.
+ *
+ * @param obj - Object to sanitize.
+ * @returns A sanitized copy, or `null` when the input is not an object.
+ */
 export function sanitize_object(
   obj: Record<string, unknown> | null | undefined,
 ): Record<string, unknown> | null {
@@ -23,7 +38,6 @@ export function sanitize_object(
   for (const [key, value] of Object.entries(obj)) {
     const lower_key = key.toLowerCase()
 
-    // Check if key contains sensitive field
     const is_sensitive = sensitive_fields.some(field =>
       lower_key.includes(field),
     )

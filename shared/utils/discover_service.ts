@@ -3,6 +3,14 @@ import { config } from "../config/index.js"
 import type { Service } from "../types/index.js"
 import circuit_breaker from "./circuit_breaker.js"
 
+/**
+ * Resolves a service instance through Consul's catalog API.
+ *
+ * @param serviceName - Consul service name to look up.
+ * @returns The first healthy service instance registered for the name.
+ * @throws When Consul is unreachable, returns a non-200 response, or has no
+ * instance registered for the service.
+ */
 const discover_service = async (serviceName: string): Promise<Service> => {
   const breaker = circuit_breaker<Service>(async () => {
     const res = await axios.get(

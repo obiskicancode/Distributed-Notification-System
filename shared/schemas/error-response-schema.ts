@@ -1,3 +1,6 @@
+/**
+ * OpenAPI schema describing the standard error response body.
+ */
 const error_response_schema = {
   type: "object",
   properties: {

@@ -1,15 +1,26 @@
 import logger from "./logger.js"
 
+/**
+ * A resource cleanup routine executed during graceful shutdown.
+ */
 interface ShutdownHandler {
   cleanup: () => Promise<void>
   timeout?: number
 }
 
+/**
+ * Registers SIGINT and SIGTERM handlers that run cleanup routines before
+ * exiting the process.
+ *
+ * Shutdown is idempotent, each handler is bounded by its own timeout, and the
+ * whole process is forced to exit if cleanup exceeds 30 seconds.
+ *
+ * @param handlers - Cleanup routines to run concurrently.
+ */
 export function setup_graceful_shutdown(handlers: ShutdownHandler[]): void {
   let is_shutting_down = false
 
   const graceful_shutdown = async (signal: string) => {
-    // Prevent multiple simultaneous shutdown attempts
     if (is_shutting_down) {
       logger.warn(`Already shutting down, ignoring ${signal}`)
       return
@@ -21,11 +32,10 @@ export function setup_graceful_shutdown(handlers: ShutdownHandler[]): void {
     let shutdown_timeout: NodeJS.Timeout | undefined
 
     try {
-      // Set a timeout for the entire shutdown process
-      const max_shutdown_time = 30000 // 30 seconds
+      const max_shutdown_time = 30000
       const shutdown_promise = Promise.all(
         handlers.map(async handler => {
-          const handler_timeout = handler.timeout || 10000 // Default 10s per handler
+          const handler_timeout = handler.timeout || 10000
           return Promise.race([
             handler.cleanup(),
             new Promise((_, reject) =>
@@ -57,7 +67,6 @@ export function setup_graceful_shutdown(handlers: ShutdownHandler[]): void {
     }
   }
 
-  // Register signal handlers
   process.on("SIGINT", () => {
     graceful_shutdown("SIGINT").catch(err => {
       logger.error(`Fatal error during SIGINT shutdown: ${err}`)

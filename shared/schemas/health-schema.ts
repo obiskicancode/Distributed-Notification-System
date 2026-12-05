@@ -1,5 +1,8 @@
 import error_response_schema from "./error-response-schema.js"
 
+/**
+ * OpenAPI schema for the shared `/health` endpoint.
+ */
 const health_schema = {
   description: "Check if the service is healthy.",
   tags: ["Health"],

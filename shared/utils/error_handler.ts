@@ -4,6 +4,9 @@ import * as SYSTEM_MESSAGES from "../constants/system-message.js"
 import type { IError } from "../types/index.js"
 import logger from "./logger.js"
 
+/**
+ * Shape of the JSON body returned for every handled error.
+ */
 interface ErrorResponse {
   success: false
   status_code: number
@@ -16,17 +19,31 @@ interface ErrorResponse {
   stack?: string
 }
 
+/**
+ * Fastify error handler that logs failures and sends a consistent error body.
+ *
+ * Operational errors expose their own message and details; unexpected errors
+ * return a generic message and only include a stack trace outside production.
+ *
+ * @param error - Error or thrown value received by Fastify.
+ * @param request - Request that triggered the error.
+ * @param reply - Reply used to send the error response.
+ */
 const errorHandler = (
   error: any,
   request: FastifyRequest,
   reply: FastifyReply,
 ) => {
   const err = error as IError
-  const statusCode = err.status_code ?? STATUS_CODES.INTERNAL_SERVER_ERROR
-  const isOperational = err.is_operational ?? false
+  const statusCode =
+    err.status_code ??
+    (typeof error.statusCode === "number"
+      ? error.statusCode
+      : STATUS_CODES.INTERNAL_SERVER_ERROR)
+  const isOperational =
+    err.is_operational ?? (statusCode >= 400 && statusCode < 500)
   const isDevelopment = process.env.NODE_ENV !== "production"
 
-  // Structured error logging with context
   const errorContext = {
     message: err.message,
     statusCode,
@@ -38,7 +55,6 @@ const errorHandler = (
     stack: err.stack,
   }
 
-  // Log based on severity
   if (statusCode >= 500) {
     logger.error(errorContext, "Server Error")
   } else if (statusCode >= 400) {
@@ -47,12 +63,10 @@ const errorHandler = (
     logger.info(errorContext, "Error")
   }
 
-  // Determine error message
   const message = isOperational
     ? err.message
     : SYSTEM_MESSAGES.INTERNAL_SERVER_ERROR
 
-  // Build error response
   const errorResponse: ErrorResponse = {
     success: false,
     status_code: statusCode,
@@ -62,19 +76,16 @@ const errorHandler = (
     request_id: request.id,
   }
 
-  // Add error code if available
   if (err.code) {
     errorResponse.error_code = err.code
   }
 
-  // Add validation errors or details
   if (err.validation) {
     errorResponse.details = err.validation
   } else if (isOperational && err.details) {
     errorResponse.details = err.details
   }
 
-  // Include stack trace in development for non-operational errors
   if (isDevelopment && !isOperational && err.stack) {
     errorResponse.stack = err.stack
   }

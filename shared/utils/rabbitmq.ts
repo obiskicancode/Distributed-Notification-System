@@ -8,6 +8,13 @@ let connection: amqplib.ChannelModel | null = null
 let channel: ConfirmChannel | null = null
 let connecting: Promise<ConfirmChannel> | null = null
 
+/**
+ * Returns a shared confirmed channel, connecting on first use.
+ *
+ * Concurrent callers share the in-flight connection attempt.
+ *
+ * @param connection_url - AMQP connection URL.
+ */
 export const get_rabbitmq_channel = (
   connection_url: string,
 ): Promise<ConfirmChannel> => {
@@ -40,7 +47,21 @@ export const get_rabbitmq_channel = (
   return connecting
 }
 
-// Each publish has its own confirmation and return handler, including concurrent sends.
+/**
+ * Publishes a persistent, mandatory message and waits for broker confirmation.
+ *
+ * Each publish installs its own confirmation and return handlers so concurrent
+ * sends cannot observe one another's outcomes.
+ *
+ * @param ch - Confirmed channel to publish on.
+ * @param exchange - Target exchange.
+ * @param routing_key - Routing key for the message.
+ * @param content - Serialized message body.
+ * @param options - Additional publish options.
+ * @returns A promise that resolves once the broker confirms the message.
+ * @throws When the message is unroutable, the channel closes, or the
+ * confirmation times out.
+ */
 export function publish_confirmed(
   ch: ConfirmChannel,
   exchange: string,
@@ -93,6 +114,12 @@ export function publish_confirmed(
   })
 }
 
+/**
+ * Declares the notification exchange and the main, retry, and failed queues
+ * for each delivery channel.
+ *
+ * @param ch - Confirmed channel used for declarations.
+ */
 export async function assert_notification_queues(
   ch: ConfirmChannel,
 ): Promise<void> {
@@ -101,7 +128,11 @@ export async function assert_notification_queues(
     durable: true,
     autoDelete: false,
   })
-  for (const key of [config.EMAIL_ROUTING_KEY, config.PUSH_ROUTING_KEY]) {
+  for (const key of [
+    config.EMAIL_ROUTING_KEY,
+    config.PUSH_ROUTING_KEY,
+    "webhook",
+  ]) {
     await ch.assertQueue(`${key}.queue`, {
       durable: true,
       deadLetterExchange: exchange,
@@ -120,6 +151,9 @@ export async function assert_notification_queues(
   }
 }
 
+/**
+ * Closes the shared channel and connection used during shutdown.
+ */
 export const close_rabbitmq_connection = async (): Promise<void> => {
   const ch = channel
   const conn = connection

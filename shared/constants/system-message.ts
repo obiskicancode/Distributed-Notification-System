@@ -1,10 +1,11 @@
-// GENERAL SUCCESS
+/**
+ * Human-readable messages shared across services.
+ */
 export const OPERATION_SUCCESSFUL = "Operation completed successfully."
 export const FETCH_SUCCESSFUL = "Data retrieved successfully."
 export const CREATED_SUCCESSFUL = "Resource created successfully."
 export const DELETED_SUCCESSFUL = "Resource deleted successfully."
 
-// GENERAL ERRORS
 export const INTERNAL_SERVER_ERROR =
   "An unexpected error occurred. Please try again later."
 export const SERVICE_UNAVAILABLE = "The service is currently unavailable."
@@ -13,7 +14,6 @@ export const BAD_REQUEST =
   "The request could not be processed due to invalid syntax."
 export const REQUEST_TIMEOUT = "The request timed out."
 
-// TEMPLATES
 export const TEMPLATE_LIST_RETRIEVED = "Template list retrieved successfully."
 export const TEMPLATE_RETRIEVED = "Template retrieved successfully."
 export const TEMPLATE_UPDATED = "Template updated successfully."
@@ -25,7 +25,6 @@ export const TEMPLATE_NOT_FOUND = "Template not found."
 export const NO_VALID_TEMPLATE_UPDATE_FIELDS =
   "No valid fields provided for update."
 
-// USERS/AUTH
 export const USER_RETRIEVED = "User retrieved successfully."
 export const USER_UPDATED = "User information updated successfully."
 export const USER_CREATED = "User account created successfully."
@@ -44,7 +43,6 @@ export const NO_VALID_UPDATE_FIELDS =
 export const PUSH_TOKEN_UPDATED = "User push tokens updated successfully."
 export const PUSH_TOKEN_ALREADY_EXISTS = "Push token already exists."
 
-// NOTIFICATIONS
 export const REQUEST_ID_REQUIRED = "request_id is required."
 export const NOTIFICATIONS_DISABLED = "notifications disabled by user."
 export const NOTIFICATION_ALREADY_PROCESSED = "Notification already processed."
@@ -55,21 +53,16 @@ export const QUEUE_PUBLISH_FAILED = "Failed to queue notification request."
 export const NOTIFICATION_RETRIEVED = "Notification retrieved successfully"
 export const NOTIFICATION_NOT_FOUND = "Notification with that id not found"
 
-// PUSH NOTIFICATIONS
 export const INVALID_FCM_TOKEN = "Invalid or missing FCM registration token"
 
-// CORS
 export const CORS_ORIGIN_NOT_ALLOWED = "Origin not allowed by CORS"
 
-// AUTHENTICATION
 export const MISSING_AUTH_TOKEN = "Missing auth token"
 export const INVALID_AUTH_TOKEN = "Invalid auth token"
 export const UNAUTHORIZED = "Unauthorized"
 
-// GATEWAY
 export const BAD_GATEWAY = "Error communicating with upstream service"
 
-// DATABASE
 export const DATABASE_INITIALIZATION_ERROR = "Database initialization failed."
 export const DATABASE_INITIALIZED = "Database initialized successfully."
 export const DATABASE_CONNECTION_CLOSE_ERROR =

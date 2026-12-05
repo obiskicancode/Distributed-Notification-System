@@ -1,27 +1,36 @@
 import type { FastifyDynamicSwaggerOptions } from "@fastify/swagger"
 import error_response_schema from "../schemas/error-response-schema.js"
 
+/**
+ * OpenAPI security schemes shared by the internal services.
+ */
 export const service_security_schemes = {
   "internal-service": {
     type: "apiKey" as const,
     in: "header" as const,
     name: "x-internal-secret",
     description:
-      "Shared service credential. Clients use a bearer token at the gateway instead.",
+      "Shared service credential. Applications use X-API-Key at the gateway instead.",
   },
 }
 
-// This transform affects documentation only, preserving runtime route validation.
+/**
+ * Swagger transform that documents internal service authentication and
+ * normalizes colliding template path parameters.
+ *
+ * The transform affects documentation only and does not change runtime route
+ * validation. OpenAPI requires identical parameter names at the same path
+ * level, so GET (template name) and PATCH/DELETE (UUID) share
+ * `:template_identifier`.
+ */
 export const document_service_security: NonNullable<
   FastifyDynamicSwaggerOptions["transform"]
 > = ({ schema, url, route }) => {
-  const internal = /^\/api\/v1\/(users|templates)(\/|$)/.test(url)
-  const user = /^\/api\/v1\/users(\/|$)/.test(url)
+  const internal = /^\/api\/v1\/(templates)(\/|$)/.test(url)
+  const user = internal
   const templateItem = /^\/api\/v1\/templates\/:[^/]+$/.test(url)
   const templateName = route.method === "GET" || route.method === "HEAD"
   return {
-    // OpenAPI requires identical parameter names at the same path level.
-    // GET uses a template name; PATCH and DELETE use a UUID at this same URL.
     url: templateItem ? "/api/v1/templates/:template_identifier" : url,
     schema: {
       ...schema,
@@ -43,11 +52,11 @@ export const document_service_security: NonNullable<
       ...(user && {
         headers: {
           type: "object",
-          required: ["x-user-id"],
+          required: ["x-application-id"],
           properties: {
-            "x-user-id": {
+            "x-application-id": {
               type: "string",
-              description: "User ID supplied by the gateway",
+              description: "Application ID supplied by the gateway",
             },
           },
         },
