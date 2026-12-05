@@ -12,6 +12,25 @@ const app = Fastify({ logger: false })
 // Add logging middleware
 app.addHook("preHandler", logging_middleware)
 
+// Swagger setup
+await app.register(fastifySwagger, {
+  openapi: {
+    info: {
+      title: "Push Service API",
+      description: "API documentation for Push Service",
+      version: "1.0.0",
+    },
+    paths: {},
+  },
+})
+await app.register(fastifySwaggerUi, {
+  routePrefix: "/docs",
+  uiConfig: {
+    docExpansion: "list",
+    deepLinking: true,
+  },
+})
+
 app.get(
   "/health",
   {
@@ -26,25 +45,6 @@ app.get(
     })
   },
 )
-
-// Swagger setup
-app.register(fastifySwagger, {
-  openapi: {
-    info: {
-      title: "Push Service API",
-      description: "API documentation for Push Service",
-      version: "1.0.0",
-    },
-    paths: {},
-  },
-})
-app.register(fastifySwaggerUi, {
-  routePrefix: "/docs",
-  uiConfig: {
-    docExpansion: "list",
-    deepLinking: true,
-  },
-})
 
 app.setNotFoundHandler((_request, reply) => {
   reply.status(STATUS_CODES.NOT_FOUND).send({

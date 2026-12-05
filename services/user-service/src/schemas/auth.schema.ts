@@ -22,7 +22,7 @@ const tokens_schema = {
 
 export const register_schema = {
   description: "Register a new user",
-  tags: ["Auth"],
+  tags: ["Authentication"],
   body: {
     type: "object",
     required: ["email", "password", "name"],
@@ -35,6 +35,7 @@ export const register_schema = {
       },
       password: {
         type: "string",
+        format: "password",
         minLength: 6,
         maxLength: 100,
         description: "User password (minimum 6 characters)",
@@ -69,7 +70,7 @@ export const register_schema = {
 
 export const login_schema = {
   description: "Login a user",
-  tags: ["Auth"],
+  tags: ["Authentication"],
   body: {
     type: "object",
     required: ["email", "password"],
@@ -82,6 +83,7 @@ export const login_schema = {
       },
       password: {
         type: "string",
+        format: "password",
         description: "User password",
       },
     },
@@ -102,6 +104,7 @@ export const login_schema = {
     },
     400: error_response_schema,
     401: error_response_schema,
+    404: error_response_schema,
     500: error_response_schema,
   },
 }

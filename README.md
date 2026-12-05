@@ -10,9 +10,29 @@ Copy `.env.example` to `.env` and replace the secret placeholders. Configure SMT
 make up-build
 ```
 
-All Makefile commands explicitly use `dev.compose.yml`. This file creates the development databases and runs the infrastructure and application services on the same network. Internal ports are bound to localhost for debugging. `compose.yml` remains a separate setup and is not used by these commands.
+All Makefile commands explicitly use `dev.compose.yml`. This file creates the development databases and runs the infrastructure and application services on the same network. It overrides `CONSUL_HOST=consul` for application containers and `REDIS_HOST=redis` for the gateway, so host-oriented `.env` values cannot send these connections to container loopback. Internal ports are bound to localhost for debugging. `compose.yml` remains a separate setup and is not used by these commands.
 
 For services running directly on your host, set database, Redis, RabbitMQ and Consul hosts to `localhost` and set `SERVICE_DISCOVERY_USE_LOCALHOST=true`. Keep it false inside Docker so discovery uses container service names. Development enables TypeORM schema synchronization; do not enable it against a production database.
+
+If Redis logs a memory-overcommit warning on Linux, the setting belongs to the Docker host. Enable it with `sudo sysctl vm.overcommit_memory=1`; to retain it after reboot, add `vm.overcommit_memory = 1` to a file in `/etc/sysctl.d/`. This supports Redis background saves under memory pressure.
+
+## Swagger / OpenAPI
+
+Open the unified Swagger UI at [http://localhost:3000/docs](http://localhost:3000/docs). Its OpenAPI JSON is available at [http://localhost:3000/docs/json](http://localhost:3000/docs/json). Both routes are public. The UI loads the merged gateway, user and template API definitions; imported routes execute against the gateway.
+
+1. Use `POST /api/v1/auth/register` or `POST /api/v1/auth/login` without authentication.
+2. Copy `data.tokens.access_token` from the response. Click **Authorize** and paste the token into `JWT-auth` without the `Bearer` prefix.
+3. Try the user, template and notification endpoints. The gateway supplies service credentials and the authenticated user ID to downstream services.
+
+The notification status callback requires the separate `internal-service` authorization (`x-internal-secret`); a client JWT cannot call it. Internal sends and status queries also accept that credential. Internal status queries require `user_id`; client queries use the token's user ID. Only trusted service operators should use this credential.
+
+For direct service debugging, each service exposes `/docs` and `/docs/json` on its port: email `3001`, templates `3002`, push `3003`, users `3004`. Direct user routes require both `x-internal-secret` and `x-user-id`; direct template routes require `x-internal-secret`. Email and push consume RabbitMQ messages and expose health checks, with no HTTP send endpoints. `/health` is public on all services.
+
+On single-item template routes, `template_identifier` means the template name for GET and the template UUID for PATCH/DELETE. This shared documentation name keeps the OpenAPI path valid. The versioned GET uses `template_code` and a positive integer `version`.
+
+The gateway caches complete merged specs in Redis for 60 seconds. If a downstream spec is unavailable, `/docs/json` serves the available routes with an `X-Documentation-Unavailable-Services` header and does not cache the partial result. Retry after the service recovers. The old gateway-only `/docs-json` and `/docs-yaml` exports are disabled; use `/docs/json` for the complete document.
+
+Swagger regression checks run with `pnpm test` and `pnpm test:runtime`. When adding endpoints, update Nest Swagger decorators or the Fastify route schemas alongside validation and authentication, then check the generated JSON as well as the UI.
 
 ## Notification API
 

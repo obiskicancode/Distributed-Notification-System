@@ -23,6 +23,25 @@ app.setNotFoundHandler((_request, reply) => {
 
 app.setErrorHandler(error_handler)
 
+// Swagger setup
+await app.register(fastifySwagger, {
+  openapi: {
+    info: {
+      title: "Email Service API",
+      description: "API documentation for Email Service",
+      version: "1.0.0",
+    },
+    paths: {},
+  },
+})
+await app.register(fastifySwaggerUi, {
+  routePrefix: "/docs",
+  uiConfig: {
+    docExpansion: "list",
+    deepLinking: true,
+  },
+})
+
 app.get(
   "/health",
   {
@@ -37,24 +56,5 @@ app.get(
     })
   },
 )
-
-// Swagger setup
-app.register(fastifySwagger, {
-  openapi: {
-    info: {
-      title: "Email Service API",
-      description: "API documentation for Email Service",
-      version: "1.0.0",
-    },
-    paths: {},
-  },
-})
-app.register(fastifySwaggerUi, {
-  routePrefix: "/docs",
-  uiConfig: {
-    docExpansion: "list",
-    deepLinking: true,
-  },
-})
 
 export default app

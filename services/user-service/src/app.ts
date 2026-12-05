@@ -1,5 +1,9 @@
 import jwt from "@fastify/jwt"
 import swagger from "@fastify/swagger"
+import {
+  document_service_security,
+  service_security_schemes,
+} from "@dns/shared/utils/swagger"
 import swaggerUi from "@fastify/swagger-ui"
 import Fastify from "fastify"
 
@@ -21,7 +25,9 @@ const app = Fastify({
 app.addHook("preHandler", logging_middleware)
 
 await app.register(swagger, {
+  transform: document_service_security,
   openapi: {
+    components: { securitySchemes: service_security_schemes },
     info: {
       title: "User Service",
       version: "1.0.0",

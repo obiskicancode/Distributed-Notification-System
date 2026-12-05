@@ -23,7 +23,7 @@ const userObject = {
 
 export const user_schema = {
   description: "Retrieve a logged in user",
-  tags: ["User"],
+  tags: ["Users"],
   response: {
     200: {
       type: "object",
@@ -38,7 +38,7 @@ export const user_schema = {
 
 export const update_user_schema = {
   description: "Update an existing user information",
-  tags: ["User"],
+  tags: ["Users"],
 
   body: {
     type: "object",
@@ -70,7 +70,7 @@ export const update_user_schema = {
 
 export const update_preferences_schema = {
   description: "Update a user notification preference",
-  tags: ["User"],
+  tags: ["Users"],
   body: {
     type: "object",
     required: ["preferences"],
@@ -112,7 +112,7 @@ export const update_preferences_schema = {
 
 export const push_token_schema = {
   description: "Add a push token for a user",
-  tags: ["User"],
+  tags: ["Users"],
   body: {
     type: "object",
     required: ["token"],

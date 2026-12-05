@@ -4,7 +4,7 @@ import circuit_breaker from "@dns/shared/utils/circuit_breaker"
 import { HttpService } from "@nestjs/axios"
 import { Injectable } from "@nestjs/common"
 import { AxiosResponse } from "axios"
-import { FastifyRequest } from "fastify"
+import { FastifyReply, FastifyRequest } from "fastify"
 import { firstValueFrom } from "rxjs"
 @Injectable()
 export class Fetch {
@@ -22,7 +22,7 @@ export class Fetch {
     this.request = request
   }
 
-  async fetch_service(service_name: string) {
+  async fetch_service(service_name: string, reply?: FastifyReply) {
     // Replace unreachable IPs with localhost
     const host = config.SERVICE_DISCOVERY_USE_LOCALHOST
       ? "localhost"
@@ -54,6 +54,8 @@ export class Fetch {
       service_name,
     ).fire()
 
+    // Preserve documented upstream statuses (for example 201 on registration).
+    if (reply) reply.code(res.status)
     return res.data as Record<string, unknown>
   }
 }

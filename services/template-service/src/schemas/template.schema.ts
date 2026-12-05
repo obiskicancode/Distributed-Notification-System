@@ -5,14 +5,14 @@ const shared_template_properties = {
   id: { type: "string", format: "uuid" },
   name: { type: "string" },
   type: { type: "string", enum: ["EMAIL", "PUSH"] },
-  subject: { type: ["string", "null"] },
-  body: { type: ["string", "null"] },
+  subject: { type: "string" },
+  body: { type: "string" },
   image_url: { type: ["string", "null"] },
   action_url: { type: ["string", "null"] },
   metadata: { type: ["object", "null"], additionalProperties: true },
-  version: { type: "number" },
-  created_at: { type: "string" },
-  updated_at: { type: "string" },
+  version: { type: "integer", minimum: 1 },
+  created_at: { type: "string", format: "date-time" },
+  updated_at: { type: "string", format: "date-time" },
 }
 
 export const templates_schema = {
@@ -48,7 +48,7 @@ export const templates_schema = {
 }
 
 export const template_schema = {
-  description: "Get template by code or ID",
+  description: "Get the latest template by name (template_code)",
   tags: ["Templates"],
   params: {
     type: "object",
@@ -68,6 +68,19 @@ export const template_schema = {
     },
     404: error_response_schema,
     500: error_response_schema,
+  },
+}
+
+export const versioned_template_schema = {
+  ...template_schema,
+  description: "Get a template by name and version",
+  params: {
+    type: "object",
+    required: ["template_code", "version"],
+    properties: {
+      template_code: { type: "string" },
+      version: { type: "integer", minimum: 1 },
+    },
   },
 }
 

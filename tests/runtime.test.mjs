@@ -83,3 +83,42 @@ test("email changes accept unused addresses and reject another account's address
     repository.update = update
   }
 })
+
+test("worker OpenAPI specs include health checks and describe direct-service authentication", async () => {
+  for (const app of apps) {
+    const response = await app.inject({ method: "GET", url: "/docs/json" })
+    assert.equal(response.statusCode, 200)
+    const spec = response.json()
+    assert.ok(spec.paths["/health"].get)
+    assert.deepEqual(spec.paths["/health"].get.security ?? [], [])
+  }
+  const userSpec = (
+    await users.inject({ method: "GET", url: "/docs/json" })
+  ).json()
+  assert.deepEqual(userSpec.paths["/api/v1/auth/login"].post.security, [])
+  const user = userSpec.paths["/api/v1/users/"].get
+  assert.deepEqual(user.security, [{ "internal-service": [] }])
+  assert.ok(user.parameters.some(p => p.name === "x-user-id" && p.required))
+  assert.equal(
+    userSpec.components.securitySchemes["internal-service"].name,
+    "x-internal-secret",
+  )
+  const templateSpec = (
+    await templates.inject({ method: "GET", url: "/docs/json" })
+  ).json()
+  const versioned =
+    templateSpec.paths["/api/v1/templates/{template_code}/{version}"].get
+  const item = templateSpec.paths["/api/v1/templates/{template_identifier}"]
+  assert.ok(item.get && item.patch && item.delete)
+  assert.equal(templateSpec.paths["/api/v1/templates/{template_id}"], undefined)
+  assert.equal(templateSpec.paths["/api/v1/templates/{template_code}"], undefined)
+  assert.deepEqual(versioned.security, [{ "internal-service": [] }])
+  assert.ok(
+    versioned.parameters.some(
+      p => p.name === "version" && p.required && p.schema.type === "integer",
+    ),
+  )
+  assert.ok(
+    versioned.parameters.some(p => p.name === "template_code" && p.required),
+  )
+})

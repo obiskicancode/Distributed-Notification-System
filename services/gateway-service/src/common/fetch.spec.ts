@@ -1,7 +1,7 @@
 import { of } from "rxjs"
 import { HttpService } from "@nestjs/axios"
 import type { AxiosResponse } from "axios"
-import type { FastifyRequest } from "fastify"
+import type { FastifyReply, FastifyRequest } from "fastify"
 import { config } from "@dns/shared/config/index"
 import { Fetch } from "./fetch"
 
@@ -50,5 +50,18 @@ describe("Proxy service credentials", () => {
     } finally {
       config.INTERNAL_SERVICE_SECRET = original
     }
+  })
+  it("preserves the upstream HTTP status documented by the service", async () => {
+    spy.mockReturnValue(
+      of({ status: 201, data: { success: true } } as AxiosResponse),
+    )
+    const code = jest.fn()
+    const reply = { code } as unknown as FastifyReply
+    const data = await new Fetch(service, request).fetch_service(
+      config.USER_SERVICE,
+      reply,
+    )
+    expect(code).toHaveBeenCalledWith(201)
+    expect(data).toEqual({ success: true })
   })
 })

@@ -18,6 +18,7 @@ import {
   template_schema,
   templates_schema,
   update_template_schema,
+  versioned_template_schema,
 } from "../schemas/template.schema.js"
 
 const template_routes = (fastify: FastifyInstance) => {
@@ -74,7 +75,7 @@ const template_routes = (fastify: FastifyInstance) => {
       const template = await find_template(request.params.template_code)
       reply.code(statusCodes.OK).send({
         success: true,
-        status: statusCodes.OK,
+        status_code: statusCodes.OK,
         message: sysMsg.TEMPLATE_RETRIEVED,
         data: template,
       })
@@ -84,7 +85,7 @@ const template_routes = (fastify: FastifyInstance) => {
   fastify.get<{ Params: { template_code: string; version: number } }>(
     "/:template_code/:version",
     {
-      schema: template_schema,
+      schema: versioned_template_schema,
     },
     async (request, reply) => {
       const template = await find_template(
@@ -93,7 +94,7 @@ const template_routes = (fastify: FastifyInstance) => {
       )
       reply.code(statusCodes.OK).send({
         success: true,
-        status: statusCodes.OK,
+        status_code: statusCodes.OK,
         message: sysMsg.TEMPLATE_RETRIEVED,
         data: template,
       })
@@ -116,7 +117,7 @@ const template_routes = (fastify: FastifyInstance) => {
 
       reply.send({
         success: true,
-        status: statusCodes.OK,
+        status_code: statusCodes.OK,
         message: sysMsg.TEMPLATE_UPDATED,
         data: result,
       })
