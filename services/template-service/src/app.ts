@@ -13,9 +13,11 @@ import health_schema from "@dns/shared/schemas/health-schema"
 import error_handler from "@dns/shared/utils/error_handler"
 
 import template_routes from "./routes/template_route.js"
+/**
+ * Fastify application for the template service.
+ */
 const app = Fastify({ logger: false })
 
-// Add logging middleware
 app.addHook("preHandler", logging_middleware)
 
 await app.register(swagger, {

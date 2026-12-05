@@ -1,115 +1,106 @@
-import * as ERROR_CODES from "@dns/shared/constants/error-codes"
-import * as STATUS_CODES from "@dns/shared/constants/status-codes"
-import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
 import AppError from "@dns/shared/utils/AppError"
 import { TemplateDataSource } from "../config/datasource.js"
 import { Template, TemplateType } from "../entities/template-entity.js"
-
-export interface CreateTemplateBody {
-  name: string
-  subject: string
-  body: string
-  type?: TemplateType
-  image_url?: string
-  action_url?: string
-  metadata?: Record<string, any>
-  version?: number
+const repository = TemplateDataSource.getRepository(Template)
+const not_found = () =>
+  new AppError({ message: "Template not found", status_code: 404 })
+/**
+ * Lists all templates for an application, newest versions first.
+ */
+export const find_all_templates = (application_id: string) =>
+  repository.find({
+    where: { application_id },
+    order: { name: "ASC", version: "DESC" },
+  })
+/**
+ * Creates the next immutable version of a template.
+ *
+ * @throws {AppError} When a concurrent update wins the version race.
+ */
+export async function create_template(
+  application_id: string,
+  body: Partial<Template>,
+) {
+  const type = body.type ?? TemplateType.EMAIL
+  return TemplateDataSource.transaction(async manager => {
+    const repo = manager.getRepository(Template)
+    const latest = await repo.findOne({
+      where: { application_id, name: body.name, type },
+      order: { version: "DESC" },
+      lock: { mode: "pessimistic_write" },
+    })
+    try {
+      return await repo.save(
+        repo.create({
+          application_id,
+          name: body.name,
+          subject: body.subject,
+          body: body.body,
+          type,
+          image_url: body.image_url,
+          action_url: body.action_url,
+          metadata: body.metadata,
+          version: (latest?.version ?? 0) + 1,
+        }),
+      )
+    } catch (error) {
+      if ((error as { code?: string }).code === "ER_DUP_ENTRY")
+        throw new AppError({
+          message: "Concurrent template update; retry",
+          status_code: 409,
+        })
+      throw error
+    }
+  })
 }
-
-const templateRepo = TemplateDataSource.getRepository(Template)
-
-export const find_all_templates = async () => {
-  const templates = await templateRepo.find()
-
-  return templates
-}
-
-export const create_template = async (body: Partial<Template>) => {
-  const existing_template = await templateRepo.findOne({
+/**
+ * Finds a template by name and channel, optionally pinning a version.
+ *
+ * @throws {AppError} When no matching template exists.
+ */
+export async function find_template(
+  application_id: string,
+  template_code: string,
+  type: TemplateType,
+  version?: number,
+) {
+  const template = await repository.findOne({
     where: {
-      name: body.name,
-      type: body.type ?? TemplateType.EMAIL,
+      application_id,
+      name: template_code,
+      type,
+      ...(version === undefined ? {} : { version }),
     },
     order: { version: "DESC" },
   })
-
-  const version = existing_template ? existing_template.version + 1 : 1
-
-  const template = await templateRepo.save({ ...body, version })
-
+  if (!template) throw not_found()
   return template
 }
-
-export const find_template = async (
-  template_code: string,
-  version?: number,
-) => {
-  const filters = { name: template_code } as Record<string, unknown>
-  if (version !== undefined) {
-    filters.version = version
-  }
-
-  const template = await templateRepo.findOne({
-    where: filters,
-    order: {
-      version: "DESC",
-    },
-  })
-
-  if (!template)
-    throw new AppError({
-      message: SYSTEM_MESSAGES.TEMPLATE_NOT_FOUND,
-      status_code: STATUS_CODES.NOT_FOUND,
-      code: ERROR_CODES.TEMPLATE_NOT_FOUND,
-    })
-
-  return template
-}
-
-export const update_template = async (
-  template_id: string,
+/**
+ * Creates a new immutable version from an existing template.
+ *
+ * Accepted notifications retain the template snapshot they were queued with.
+ */
+export async function update_template(
+  application_id: string,
+  id: string,
   fields: Partial<Template>,
-) => {
+) {
   if (!fields || !Object.keys(fields).length)
     throw new AppError({
-      message: SYSTEM_MESSAGES.NO_VALID_TEMPLATE_UPDATE_FIELDS,
-      status_code: STATUS_CODES.BAD_REQUEST,
-      code: ERROR_CODES.INVALID_INPUT,
+      message: "No template fields supplied",
+      status_code: 400,
     })
-
-  const template = await templateRepo.findOne({
-    where: {
-      id: template_id,
-    },
-  })
-
-  if (!template) {
-    throw new AppError({
-      message: SYSTEM_MESSAGES.TEMPLATE_NOT_FOUND,
-      status_code: STATUS_CODES.NOT_FOUND,
-      code: ERROR_CODES.TEMPLATE_NOT_FOUND,
-    })
-  }
-
-  await templateRepo.update({ id: template_id }, fields)
-
-  return fields
+  const existing = await repository.findOne({ where: { id, application_id } })
+  if (!existing) throw not_found()
+  return create_template(application_id, { ...existing, ...fields })
 }
-
-export const delete_template = async (template_id: string) => {
-  const template = await templateRepo.findOne({
-    where: {
-      id: template_id,
-    },
-  })
-
-  if (!template) {
-    throw new AppError({
-      message: "Template not found",
-      status_code: STATUS_CODES.NOT_FOUND,
-      code: ERROR_CODES.TEMPLATE_NOT_FOUND,
-    })
-  }
-
-  await templateRepo.delete({ id: template_id })
+/**
+ * Deletes a template scoped to its owning application.
+ *
+ * @throws {AppError} When the template does not exist.
+ */
+export async function delete_template(application_id: string, id: string) {
+  const result = await repository.delete({ id, application_id })
+  if (!result.affected) throw not_found()
 }

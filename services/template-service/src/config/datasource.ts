@@ -1,14 +1,18 @@
-import { config } from "@dns/shared/config/index"
+import { ApplicationTemplates1760000000000 } from "../migrations/1760000000000-application-templates.js"
 import "reflect-metadata"
 import { DataSource } from "typeorm"
 import { Template } from "../entities/template-entity.js"
 
+/**
+ * TypeORM data source for the template service.
+ */
 export const TemplateDataSource = new DataSource({
   type: "mysql",
   url: process.env.TEMPLATE_SERVICE_DB,
   logging: false,
-  synchronize: config.is_dev,
+  synchronize: false,
   entities: [Template],
-  migrations: [],
+  migrations: [ApplicationTemplates1760000000000],
+  migrationsRun: true,
   subscribers: [],
 })

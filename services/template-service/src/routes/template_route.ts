@@ -2,9 +2,9 @@ import { is_internal_request } from "@dns/shared/utils/internal-auth"
 import AppError from "@dns/shared/utils/AppError"
 import * as statusCodes from "@dns/shared/constants/status-codes"
 import * as sysMsg from "@dns/shared/constants/system-message"
-import { type FastifyInstance } from "fastify"
+import { type FastifyInstance, type FastifyRequest } from "fastify"
 
-import { Template } from "../entities/template-entity.js"
+import { Template, TemplateType } from "../entities/template-entity.js"
 import {
   create_template,
   delete_template,
@@ -21,12 +21,39 @@ import {
   versioned_template_schema,
 } from "../schemas/template.schema.js"
 
+/**
+ * Extracts the authenticated application ID supplied by the gateway.
+ */
+const application_id = (request: FastifyRequest) =>
+  request.headers["x-application-id"] as string
+
+/**
+ * Selects the template channel from the query string, defaulting to email.
+ */
+const template_type = (request: FastifyRequest) =>
+  (request.query as { type?: string }).type === "PUSH"
+    ? TemplateType.PUSH
+    : TemplateType.EMAIL
+
+/**
+ * Registers the internal template CRUD routes.
+ *
+ * Every route requires the internal service secret and an application ID.
+ */
 const template_routes = (fastify: FastifyInstance) => {
   fastify.addHook("preHandler", (request, _reply, done) => {
     if (!is_internal_request(request.headers["x-internal-secret"]))
       throw new AppError({
         message: "Unauthorized service request",
         status_code: 401,
+      })
+    if (
+      typeof request.headers["x-application-id"] !== "string" ||
+      !/^[0-9a-f-]{36}$/.test(request.headers["x-application-id"])
+    )
+      throw new AppError({
+        message: "Application identity is required",
+        status_code: 400,
       })
     done()
   })
@@ -35,8 +62,8 @@ const template_routes = (fastify: FastifyInstance) => {
     {
       schema: templates_schema,
     },
-    async (_request, reply) => {
-      const templates = await find_all_templates()
+    async (request, reply) => {
+      const templates = await find_all_templates(application_id(request))
 
       reply.code(statusCodes.OK).send({
         success: true,
@@ -55,7 +82,10 @@ const template_routes = (fastify: FastifyInstance) => {
       schema: create_template_schema,
     },
     async (request, reply) => {
-      const template = await create_template(request.body)
+      const template = await create_template(
+        application_id(request),
+        request.body,
+      )
 
       reply.code(statusCodes.CREATED).send({
         success: true,
@@ -72,7 +102,11 @@ const template_routes = (fastify: FastifyInstance) => {
       schema: template_schema,
     },
     async (request, reply) => {
-      const template = await find_template(request.params.template_code)
+      const template = await find_template(
+        application_id(request),
+        request.params.template_code,
+        template_type(request),
+      )
       reply.code(statusCodes.OK).send({
         success: true,
         status_code: statusCodes.OK,
@@ -89,7 +123,9 @@ const template_routes = (fastify: FastifyInstance) => {
     },
     async (request, reply) => {
       const template = await find_template(
+        application_id(request),
         request.params.template_code,
+        template_type(request),
         +request.params.version,
       )
       reply.code(statusCodes.OK).send({
@@ -113,7 +149,11 @@ const template_routes = (fastify: FastifyInstance) => {
       const { template_id } = request.params
       const fields = request.body
 
-      const result = await update_template(template_id, fields)
+      const result = await update_template(
+        application_id(request),
+        template_id,
+        fields,
+      )
 
       reply.send({
         success: true,
@@ -130,7 +170,7 @@ const template_routes = (fastify: FastifyInstance) => {
       schema: delete_template_schema,
     },
     async (request, reply) => {
-      await delete_template(request.params.template_id)
+      await delete_template(application_id(request), request.params.template_id)
 
       reply.code(statusCodes.OK).send({
         success: true,

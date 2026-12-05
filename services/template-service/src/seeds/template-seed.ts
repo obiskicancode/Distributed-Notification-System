@@ -3,6 +3,9 @@ import { TemplateDataSource } from "../config/datasource.js"
 import { db_destroy, db_init } from "../config/db.js"
 import { Template, TemplateType } from "../entities/template-entity.js"
 
+/**
+ * Wraps seed content in a responsive HTML email layout.
+ */
 const wrapEmail = (
   title: string,
   content: string,
@@ -91,16 +94,22 @@ const wrapEmail = (
 </html>
 `
 
+/**
+ * Returns a random integer within the inclusive range.
+ */
 const randomNumber = (min: number, max: number) => {
   return Math.floor(Math.random() * (max - min + 1)) + min
 }
+
+/**
+ * Seeds the template database with example email and push templates.
+ */
 // eslint-disable-next-line @typescript-eslint/no-floating-promises
 ;(async () => {
   try {
     await db_init()
     const templateRepo = TemplateDataSource.getRepository(Template)
 
-    // Check if seeded
     const count = await templateRepo.count()
     if (count > 0) {
       logger.info("Database already populated. Skipping seed.")
@@ -110,7 +119,6 @@ const randomNumber = (min: number, max: number) => {
     logger.info("Seeding templates...")
 
     const templates = [
-      // EMAIL TEMPLATES
       {
         name: "welcome_email",
         type: TemplateType.EMAIL,
@@ -164,7 +172,6 @@ const randomNumber = (min: number, max: number) => {
         metadata: { category: "security" },
       },
 
-      // PUSH NOTIFICATION TEMPLATES
       {
         name: "push_new_message",
         type: TemplateType.PUSH,

@@ -16,6 +16,10 @@ const consul_config = {
   consul_port: config.CONSUL_PORT,
 }
 
+/**
+ * Starts the template service, initializes the database, and registers with
+ * Consul.
+ */
 const start = async () => {
   require_internal_secret()
   try {
@@ -29,7 +33,6 @@ const start = async () => {
 
     await register_consul_service(consul_config)
 
-    // Setup graceful shutdown
     setup_graceful_shutdown([
       {
         cleanup: async () => {
@@ -55,7 +58,7 @@ const start = async () => {
     try {
       await app.close()
     } catch {
-      // Ignore errors during cleanup
+      // Cleanup is best effort; exit with failure below.
     }
     process.exit(1)
   }

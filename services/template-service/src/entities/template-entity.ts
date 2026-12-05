@@ -8,19 +8,28 @@ import {
   UpdateDateColumn,
 } from "typeorm"
 
+/**
+ * Supported template channels.
+ */
 export enum TemplateType {
   EMAIL = "EMAIL",
   PUSH = "PUSH",
 }
 
-@Entity("templates")
-@Unique(["name", "version", "type"])
-@Index(["name", "version"])
+/**
+ * Immutable, versioned notification template owned by an application.
+ */
+@Entity("application_templates")
+@Unique(["application_id", "name", "version", "type"])
+@Index(["application_id", "name", "type"])
 export class Template {
   @PrimaryGeneratedColumn("uuid")
   id: string
 
-  @Column({ type: "varchar" })
+  @Column({ type: "char", length: 36 })
+  application_id: string
+
+  @Column({ type: "varchar", length: 150 })
   name: string
 
   @Column({
