@@ -1,43 +1,45 @@
-import type { SendMailOptions, Transporter } from "nodemailer"
 import nodemailer from "nodemailer"
-
-import { config } from "@dns/shared/config/index"
-
-let transporter: Transporter
-
-function create_transporter(): Transporter {
-  // eslint-disable-next-line
-  return nodemailer.createTransport({
-    host: config.SMTP_HOST,
-    port: config.SMTP_PORT,
-    auth: {
-      user: config.SMTP_USER,
-      pass: config.SMTP_PASS,
-    },
-  } as any)
-}
-
-function get_transporter(): Transporter {
-  if (!transporter) {
-    transporter = create_transporter()
-  }
-  return transporter
-}
-
-async function send_mail({
-  from,
-  to,
-  html,
-  subject,
-  ...rest
-}: SendMailOptions) {
-  await get_transporter().sendMail({
-    from,
-    to,
-    subject,
-    html,
-    ...rest,
+import mustache from "mustache"
+import type {
+  DeliveryTask,
+  EmailConfiguration,
+} from "@dns/shared/application/contracts"
+import { worker_api } from "@dns/shared/helpers/worker_api"
+/**
+ * Renders and sends an email using the configuration pinned to the task.
+ *
+ * A transport is created per task so one application's credentials are never
+ * reused for another application's delivery.
+ *
+ * @param task - Claimed email delivery task.
+ * @returns The number of destinations accepted by the SMTP provider.
+ */
+export default async function send_mail(task: DeliveryTask) {
+  const settings = await worker_api<EmailConfiguration>(
+    `/applications/${task.application_id}/configurations/email/${task.provider_config_id}`,
+  )
+  const transport = nodemailer.createTransport({
+    host: settings.host,
+    port: settings.port,
+    secure: settings.secure,
+    requireTLS: settings.require_tls ?? !settings.secure,
+    auth: settings.user
+      ? { user: settings.user, pass: settings.password }
+      : undefined,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 30000,
   })
+  try {
+    const result = await transport.sendMail({
+      from: settings.from,
+      to: task.recipient.email,
+      subject: mustache.render(task.template.subject, task.variables),
+      html: mustache.render(task.template.body, task.variables),
+    })
+    if (!result.accepted?.length) throw new Error("Email was not accepted")
+    return { accepted: 1 }
+  } finally {
+    transport.close()
+  }
 }
-
-export default send_mail

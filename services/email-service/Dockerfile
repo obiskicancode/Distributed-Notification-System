@@ -1,7 +1,7 @@
 # ----------------------------------------
 # Stage 1: Builder
 # ----------------------------------------
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 # Install pnpm specific version
 RUN npm install -g pnpm@10.20.0
@@ -39,7 +39,7 @@ RUN pnpm --filter email-service run build
 # ----------------------------------------
 # Stage 2: Production Runner
 # ----------------------------------------
-FROM node:20-alpine
+FROM node:22-alpine
 
 RUN npm install -g pnpm@10.20.0
 

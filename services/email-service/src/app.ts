@@ -8,9 +8,11 @@ import { logging_middleware } from "@dns/shared/middleware/logging.middleware"
 import health_schema from "@dns/shared/schemas/health-schema"
 import error_handler from "@dns/shared/utils/error_handler"
 
+/**
+ * Fastify application for the email service.
+ */
 const app = Fastify({ logger: false })
 
-// Add logging middleware
 app.addHook("preHandler", logging_middleware)
 
 app.setNotFoundHandler((_request, reply) => {
@@ -23,7 +25,6 @@ app.setNotFoundHandler((_request, reply) => {
 
 app.setErrorHandler(error_handler)
 
-// Swagger setup
 await app.register(fastifySwagger, {
   openapi: {
     info: {

@@ -1,125 +1,75 @@
-import { config } from "@dns/shared/config/index"
-import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
-import logger from "@dns/shared/utils/logger"
+import type {
+  DeliveryTask,
+  PushConfiguration,
+} from "@dns/shared/application/contracts"
+import { worker_api } from "@dns/shared/helpers/worker_api"
 import admin from "firebase-admin"
-
-// Initialize Firebase Admin SDK
-let firebase_app: admin.app.App | null = null
-
-function initialize_firebase(): admin.app.App {
-  if (!firebase_app) {
-    firebase_app = admin.initializeApp({
+import mustache from "mustache"
+/**
+ * Sends a push notification to every destination using the pinned Firebase
+ * configuration.
+ *
+ * A Firebase app is created per attempt and deleted afterwards so credentials
+ * are not shared across applications.
+ *
+ * @param task - Claimed push delivery task.
+ * @returns Accepted count, rejected tokens, and an optional error summary.
+ */
+export async function send_push_notification(task: DeliveryTask) {
+  const settings = await worker_api<PushConfiguration>(
+    `/applications/${task.application_id}/configurations/push/${task.provider_config_id}`,
+  )
+  const app = admin.initializeApp(
+    {
       credential: admin.credential.cert({
-        projectId: config.FCM_PROJECT_ID,
-        clientEmail: config.FCM_CLIENT_EMAIL,
-        privateKey: config.FCM_PRIVATE_KEY.replace(/\\n/g, "\n"),
+        projectId: settings.project_id,
+        clientEmail: settings.client_email,
+        privateKey: settings.private_key.replace(/\\n/g, "\n"),
       }),
-    })
-  }
-  return firebase_app
-}
-
-interface PushNotificationPayload {
-  token: string
-  title: string
-  body: string
-  image?: string
-  link?: string
-  data?: Record<string, string>
-  priority?: "high" | "normal"
-  ttl?: number
-}
-
-interface PushNotificationResult {
-  success: boolean
-  messageId?: string
-  error?: string
-}
-
-async function send_push_notification(payload: PushNotificationPayload) {
+    },
+    task.attempt_id,
+  )
+  const tokens = task.recipient.push_tokens ?? []
   try {
-    const firebase_app = initialize_firebase()
-    const messaging = firebase_app.messaging()
-
-    const message: admin.messaging.Message = {
-      token: payload.token,
-      notification: {
-        title: payload.title,
-        body: payload.body,
-        imageUrl: payload.image,
-      },
-      data: payload.data || {},
-      android: {
-        priority: payload.priority || "normal",
-        ttl: Math.max(0, (payload.ttl ?? 3600) * 1000), //convert seconds to milliseconds duration format
-        notification: {
-          imageUrl: payload.image,
-          clickAction: payload.link,
-        },
-      } as admin.messaging.AndroidConfig,
-      apns: {
-        payload: {
-          aps: {
-            sound: "default",
-            badge: 1,
-            "mutable-content": 1,
-            "content-available": 1,
+    const results = await Promise.allSettled(
+      tokens.map(token =>
+        app.messaging().send({
+          token,
+          notification: {
+            title: mustache.render(task.template.subject, task.variables),
+            body: mustache.render(task.template.body, task.variables),
+            ...(task.template.image_url
+              ? { imageUrl: task.template.image_url }
+              : {}),
           },
-        },
-        fcmOptions: {
-          imageUrl: payload.image,
-        },
-      },
-      webpush: {
-        fcmOptions: {
-          link: payload.link,
-        },
-        headers: {
-          ...(payload.image && { image: payload.image }),
-        },
-      },
-    }
-    //check if FCM token was sent
-    if (!payload.token || payload.token.length < 100) {
-      throw new Error(SYSTEM_MESSAGES.INVALID_FCM_TOKEN)
-    }
-
-    await messaging.send(message)
-  } catch (error) {
-    let errorMessage = null
-    if (error instanceof Error) {
-      errorMessage = error.message
-    } else if (typeof error === "string") {
-      errorMessage = error
-    }
-    logger.error(`FCM send error: ${errorMessage ?? "Unknown error"}`)
-    throw error
-  }
-}
-
-async function validate_device_token(token: string): Promise<boolean> {
-  try {
-    const firebase_app = initialize_firebase()
-    const messaging = firebase_app.messaging()
-
-    // Send a test message with dry run to validate token
-    await messaging.send(
-      {
-        token,
-        notification: {
-          title: "Test",
-          body: "Test",
-        },
-      },
-      true,
+          data: task.template.metadata ?? {},
+          android: { priority: (task.priority ?? 0) > 5 ? "high" : "normal" },
+          ...(task.template.action_url
+            ? {
+                webpush: {
+                  fcmOptions: {
+                    link: mustache.render(
+                      task.template.action_url,
+                      task.variables,
+                    ),
+                  },
+                },
+              }
+            : {}),
+        }),
+      ),
     )
-
-    return true
-  } catch (error) {
-    logger.error(`Token validation error: ${error as Error}`)
-    return false
+    const failed_tokens = tokens.filter(
+      (_, index) => results[index].status === "rejected",
+    )
+    return {
+      accepted: tokens.length - failed_tokens.length,
+      failed_tokens,
+      ...(failed_tokens.length
+        ? { error: "Some push destinations were rejected by the provider" }
+        : {}),
+    }
+  } finally {
+    await app.delete()
   }
 }
-
-export { send_push_notification, validate_device_token }
-export type { PushNotificationPayload, PushNotificationResult }

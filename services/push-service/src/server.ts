@@ -18,6 +18,9 @@ const consul_config = {
   consul_port: config.CONSUL_PORT,
 }
 
+/**
+ * Starts the push service, its queue consumer, and Consul registration.
+ */
 const start = async () => {
   require_internal_secret()
   try {
@@ -29,7 +32,6 @@ const start = async () => {
 
     logger.info("✅ Push service started successfully")
 
-    // graceful shutdown
     setup_graceful_shutdown([
       {
         cleanup: async () => {
@@ -55,7 +57,7 @@ const start = async () => {
     try {
       await app.close()
     } catch {
-      // Ignore errors during cleanup
+      // Cleanup is best effort; exit with failure below.
     }
     process.exit(1)
   }

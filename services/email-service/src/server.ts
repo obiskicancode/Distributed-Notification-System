@@ -18,6 +18,9 @@ const consul_config = {
   consul_port: config.CONSUL_PORT,
 }
 
+/**
+ * Starts the email service, its queue consumer, and Consul registration.
+ */
 const start = async () => {
   require_internal_secret()
   try {
@@ -29,7 +32,6 @@ const start = async () => {
 
     logger.info("✅ Email service started successfully")
 
-    // Setup graceful shutdown ONLY after successful startup
     setup_graceful_shutdown([
       {
         cleanup: async () => {
@@ -52,11 +54,10 @@ const start = async () => {
     ])
   } catch (err) {
     logger.error(err, `❌ Failed to start ${config.EMAIL_SERVICE}`)
-    // Close app and connections before exit
     try {
       await app.close()
     } catch {
-      // Ignore errors during cleanup
+      // Cleanup is best effort; exit with failure below.
     }
     process.exit(1)
   }
