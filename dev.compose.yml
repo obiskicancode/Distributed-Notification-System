@@ -88,6 +88,8 @@ services:
     environment:
       NODE_ENV: development
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
+      CONSUL_HOST: consul
+      REDIS_HOST: redis
     ports:
       - "3000:3000"
     env_file:
@@ -111,6 +113,7 @@ services:
     environment:
       NODE_ENV: development
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
+      CONSUL_HOST: consul
     ports:
       - "127.0.0.1:3001:3001"
     env_file:
@@ -132,6 +135,7 @@ services:
     environment:
       NODE_ENV: development
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
+      CONSUL_HOST: consul
     ports:
       - "127.0.0.1:3002:3002"
     env_file:
@@ -153,6 +157,7 @@ services:
     environment:
       NODE_ENV: development
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
+      CONSUL_HOST: consul
     ports:
       - "127.0.0.1:3003:3003"
     env_file:
@@ -176,6 +181,7 @@ services:
     environment:
       NODE_ENV: development
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
+      CONSUL_HOST: consul
     ports:
       - "127.0.0.1:3004:3004"
     env_file:
