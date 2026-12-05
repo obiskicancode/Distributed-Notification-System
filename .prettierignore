@@ -34,3 +34,6 @@ docker-compose*.yml
 # Git
 .git
 .gitignore
+
+# CommonJS workspace builds
+dist-cjs

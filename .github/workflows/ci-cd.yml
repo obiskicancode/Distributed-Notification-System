@@ -43,14 +43,17 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "pnpm"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared package
-        run: pnpm --filter @dns/shared run build
+      - name: Build workspace packages
+        run: pnpm build:packages
+
+      - name: Check workspace boundaries
+        run: pnpm check:boundaries
 
       - name: Run ESLint
         run: pnpm run lint
@@ -151,11 +154,8 @@ jobs:
             # Login to GitHub Container Registry
             echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
 
-            # Pull latest images
-            docker-compose pull
-
-            # Restart services with zero downtime
-            docker-compose up -d --force-recreate --no-build
+            # Build and restart using the relocated production manifest
+            docker compose -f infra/compose/production.yml up -d --build
 
             # Clean up old images
             docker image prune -f

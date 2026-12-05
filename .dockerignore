@@ -11,3 +11,5 @@
 *.log
 **/*.tsbuildinfo
 mysql-data
+
+**/dist-cjs/

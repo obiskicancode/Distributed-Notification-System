@@ -4,10 +4,9 @@
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.ts$": "ts-jest"
   },
   "moduleNameMapper": {
-    "^@dns/shared/(.*)$": "<rootDir>/../../../shared/$1",
     "^(\\.{1,2}/.*)\\.js$": "$1"
   },
   "setupFilesAfterEnv": ["<rootDir>/setup.ts"]

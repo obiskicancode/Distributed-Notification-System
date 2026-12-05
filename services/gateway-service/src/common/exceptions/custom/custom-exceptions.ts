@@ -1,4 +1,4 @@
-import type { IError } from "@dns/shared/types"
+import type { IError } from "@dns/contracts"
 import { HttpException } from "@nestjs/common"
 
 /**

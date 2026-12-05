@@ -1,0 +1,23 @@
+{
+  "name": "webhook-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts",
+    "type-check": "tsc --noEmit",
+    "test:integration": "tsx --test test/integration/*.test.mjs"
+  },
+  "dependencies": {
+    "@dns/contracts": "workspace:*",
+    "@dns/runtime": "workspace:*",
+    "axios": "^1.13.2",
+    "amqplib": "^0.10.9"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@types/node": "^22.10.7"
+  }
+}

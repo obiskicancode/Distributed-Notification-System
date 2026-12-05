@@ -17,9 +17,9 @@ import {
   ApiSecurity,
   ApiTags,
 } from "@nestjs/swagger"
-import { NotificationListDto } from "../applications/application.dto"
-import { ApplicationStore } from "../applications/application.service"
-import type { ApplicationRequest } from "../applications/application.guard"
+import { NotificationListDto } from "./dto/list-notifications.dto"
+import { NotificationsRepository } from "./notifications.repository"
+import type { ApplicationRequest } from "../../common/guards/application.guard"
 import { CreateNotificationDto } from "./dto/notification.dto"
 import { NotificationsService } from "./notifications.service"
 import { notification_status_response } from "./dto/notification-response.schema"
@@ -38,7 +38,7 @@ import { notification_status_response } from "./dto/notification-response.schema
 export class NotificationsController {
   constructor(
     private readonly service: NotificationsService,
-    private readonly store: ApplicationStore,
+    private readonly store: NotificationsRepository,
   ) {}
   @Post("send")
   @HttpCode(202)

@@ -1,3 +1,13 @@
+import { ProviderConfigurationsService } from "../src/modules/provider-configurations/provider-configurations.service"
+import { ApplicationsController } from "../src/modules/applications/applications.controller"
+import { ProvisioningController } from "../src/modules/applications/provisioning.controller"
+import { ApiKeysController } from "../src/modules/api-keys/api-keys.controller"
+import { ProviderConfigurationsController } from "../src/modules/provider-configurations/provider-configurations.controller"
+import { WebhooksController } from "../src/modules/webhooks/webhooks.controller"
+import { ApplicationsService } from "../src/modules/applications/applications.service"
+import { ApiKeysRepository } from "../src/modules/api-keys/api-keys.repository"
+import { ProviderConfigurationsRepository } from "../src/modules/provider-configurations/provider-configurations.repository"
+import { WebhooksRepository } from "../src/modules/webhooks/webhooks.repository"
 import { randomUUID, generateKeyPairSync } from "node:crypto"
 import { ValidationPipe } from "@nestjs/common"
 import { APP_GUARD } from "@nestjs/core"
@@ -6,15 +16,13 @@ import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from "@nestjs/platform-fastify"
-import { ApplicationController } from "../src/modules/applications/application.controller"
-import { ApplicationGuard } from "../src/modules/applications/application.guard"
-import { ApplicationStore } from "../src/modules/applications/application.service"
-import { RedisService } from "../src/providers/redis.provider"
+import { ApplicationGuard } from "../src/common/guards/application.guard"
+import { RedisService } from "../src/infrastructure/redis/redis.provider"
 import { GlobalFilter } from "../src/common/exceptions/filters/global-filter"
-import { StoreError } from "@dns/shared/application/store"
-import { SwaggerGateway } from "../src/swagger/swaggerService"
+import { StoreError } from "../src/common/errors/store-error"
+import { SwaggerGateway } from "../src/modules/documentation/documentation.service"
 
-jest.mock("@dns/shared/application/webhook", () => ({
+jest.mock("@dns/runtime/http/webhook", () => ({
   webhook_target: jest.fn(() => Promise.resolve({})),
 }))
 const a = randomUUID(),
@@ -126,10 +134,20 @@ describe("HTTP application management", () => {
   beforeAll(async () => {
     process.env.PROVISIONING_TOKEN = token
     const module = await Test.createTestingModule({
-      controllers: [ApplicationController],
+      controllers: [
+        ApplicationsController,
+        ProvisioningController,
+        ApiKeysController,
+        ProviderConfigurationsController,
+        WebhooksController,
+      ],
       providers: [
         SwaggerGateway,
-        { provide: ApplicationStore, useValue: store },
+        ProviderConfigurationsService,
+        { provide: ApplicationsService, useValue: store },
+        { provide: ApiKeysRepository, useValue: store },
+        { provide: ProviderConfigurationsRepository, useValue: store },
+        { provide: WebhooksRepository, useValue: store },
         { provide: RedisService, useValue: redis },
         { provide: APP_GUARD, useClass: ApplicationGuard },
       ],

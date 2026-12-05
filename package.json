@@ -8,17 +8,19 @@
     "prepare": "husky",
     "format": "prettier --write \"**/*.{ts,js,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,js,json,md,yml,yaml}\"",
-    "lint": "eslint \"{services,shared}/**/*.ts\"",
-    "lint:fix": "eslint \"{services,shared}/**/*.ts\" --fix",
+    "lint": "eslint \"{services,packages}/**/*.ts\"",
+    "lint:fix": "eslint \"{services,packages}/**/*.ts\" --fix",
     "type-check": "pnpm -r --parallel run type-check",
-    "build:all": "pnpm --filter @dns/shared build && pnpm --filter \"./services/*\" -r run build",
-    "test": "pnpm --filter gateway-service test --runInBand",
+    "build:all": "pnpm build:packages && pnpm --filter \"./services/*\" -r run build",
+    "test": "pnpm --filter gateway-service test --runInBand && pnpm --filter push-service test --runInBand && pnpm --filter @dns/runtime test --runInBand",
     "test:e2e": "pnpm --filter gateway-service test:e2e --runInBand",
-    "test:runtime": "pnpm build:all && node --test tests/runtime.test.mjs",
-    "test:broker": "node --test tests/broker.test.mjs",
+    "test:runtime": "pnpm build:all && node --test tests/system/runtime.test.mjs",
+    "test:broker": "node --test packages/runtime/test/integration/broker.test.mjs",
     "app": "node scripts/application.mjs",
-    "test:integration": "node --test tests/application.integration.test.mjs",
-    "test:live": "node --test tests/live.test.mjs"
+    "test:integration": "pnpm --filter gateway-service test:integration && pnpm --filter webhook-service test:integration",
+    "test:live": "node --test tests/system/live.test.mjs",
+    "build:packages": "pnpm --filter @dns/contracts build && pnpm --filter @dns/runtime build",
+    "check:boundaries": "node scripts/check-boundaries.mjs"
   },
   "lint-staged": {
     "*.ts": [
@@ -31,7 +33,7 @@
   },
   "workspaces": [
     "services/*",
-    "shared"
+    "packages/*"
   ],
   "keywords": [
     "monorepo",
@@ -42,23 +44,6 @@
   "author": "Obi Emmanuel",
   "license": "ISC",
   "packageManager": "pnpm@10.24.0",
-  "dependencies": {
-    "@fastify/mysql": "^5.0.2",
-    "@fastify/swagger": "^9.6.0",
-    "@fastify/swagger-ui": "^5.2.3",
-    "amqplib": "^0.10.9",
-    "axios": "^1.13.2",
-    "dotenv": "^17.2.3",
-    "fastify": "^5.6.2",
-    "lint-staged": "^16.2.6",
-    "mustache": "^4.2.0",
-    "mysql2": "^3.15.3",
-    "opossum": "^9.0.0",
-    "pino": "^10.1.0",
-    "pino-pretty": "^13.1.3",
-    "reflect-metadata": "^0.2.2",
-    "typeorm": "^0.3.28"
-  },
   "devDependencies": {
     "@commitlint/cli": "^20.1.0",
     "@commitlint/config-conventional": "^20.0.0",
@@ -83,6 +68,11 @@
     "tsconfig-paths": "^4.2.0",
     "tsx": "^4.19.2",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.20.0"
+    "typescript-eslint": "^8.20.0",
+    "dotenv": "^17.2.3",
+    "mysql2": "^3.15.3",
+    "lint-staged": "^16.2.6",
+    "@dns/contracts": "workspace:*",
+    "@dns/runtime": "workspace:*"
   }
 }

@@ -1,6 +1,6 @@
-import * as ERROR_CODES from "@dns/shared/constants/error-codes"
-import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
-import type { IError } from "@dns/shared/types"
+import * as ERROR_CODES from "@dns/runtime/http/constants/error-codes"
+import * as SYSTEM_MESSAGES from "@dns/runtime/http/constants/system-message"
+import type { IError } from "@dns/contracts"
 import {
   ArgumentsHost,
   Catch,
@@ -12,9 +12,9 @@ import { isAxiosError } from "axios"
 import { FastifyReply, FastifyRequest } from "fastify"
 import { CustomException } from "../custom/custom-exceptions"
 
-import { StoreError } from "@dns/shared/application/store"
-import { config } from "@dns/shared/config/index"
-import logger from "@dns/shared/utils/logger"
+import { StoreError } from "../../errors/store-error"
+import { config } from "@dns/runtime/config"
+import logger from "@dns/runtime/logging/logger"
 
 /**
  * Shape of the JSON body returned for every handled error.

@@ -57,3 +57,5 @@ AWS_SETUP.md
 CLOUDWATCH_SETUP.md
 # Local application provider credentials
 .secrets/
+
+**/dist-cjs/

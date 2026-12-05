@@ -5,11 +5,9 @@
     "moduleResolution": "Bundler",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "paths": {
-      "@dns/shared/*": ["../../shared/dist/*", "../../shared/*"]
-    }
+    "outDir": "dist",
+    "rootDir": ".",
+    "types": ["node"]
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*.ts", "test/**/*.ts"]
 }

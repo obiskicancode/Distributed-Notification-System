@@ -2,17 +2,17 @@ import swagger from "@fastify/swagger"
 import {
   document_service_security,
   service_security_schemes,
-} from "@dns/shared/utils/swagger"
+} from "@dns/runtime/http/swagger"
 import swaggerUi from "@fastify/swagger-ui"
 import Fastify from "fastify"
 
-import * as STATUS_CODES from "@dns/shared/constants/status-codes"
-import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
-import { logging_middleware } from "@dns/shared/middleware/logging.middleware"
-import health_schema from "@dns/shared/schemas/health-schema"
-import error_handler from "@dns/shared/utils/error_handler"
+import * as STATUS_CODES from "@dns/runtime/http/constants/status-codes"
+import * as SYSTEM_MESSAGES from "@dns/runtime/http/constants/system-message"
+import { logging_middleware } from "@dns/runtime/http/logging.middleware"
+import health_schema from "@dns/runtime/http/schemas/health-schema"
+import error_handler from "@dns/runtime/http/fastify-error-handler"
 
-import template_routes from "./routes/template_route.js"
+import template_routes from "./modules/templates/template.routes.js"
 /**
  * Fastify application for the template service.
  */

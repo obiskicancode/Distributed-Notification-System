@@ -1,0 +1,89 @@
+{
+  "name": "@dns/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist-cjs/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./applications": {
+      "import": {
+        "types": "./dist/applications/index.d.ts",
+        "default": "./dist/applications/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/applications/index.d.ts",
+        "default": "./dist-cjs/applications/index.js"
+      }
+    },
+    "./delivery": {
+      "import": {
+        "types": "./dist/delivery/index.d.ts",
+        "default": "./dist/delivery/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/delivery/index.d.ts",
+        "default": "./dist-cjs/delivery/index.js"
+      }
+    },
+    "./discovery": {
+      "import": {
+        "types": "./dist/discovery/index.d.ts",
+        "default": "./dist/discovery/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/discovery/index.d.ts",
+        "default": "./dist-cjs/discovery/index.js"
+      }
+    },
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/index.d.ts",
+        "default": "./dist-cjs/index.js"
+      }
+    },
+    "./notifications": {
+      "import": {
+        "types": "./dist/notifications/index.d.ts",
+        "default": "./dist/notifications/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/notifications/index.d.ts",
+        "default": "./dist-cjs/notifications/index.js"
+      }
+    },
+    "./webhooks": {
+      "import": {
+        "types": "./dist/webhooks/index.d.ts",
+        "default": "./dist/webhooks/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/webhooks/index.d.ts",
+        "default": "./dist-cjs/webhooks/index.js"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "*": [
+        "dist-cjs/*"
+      ],
+      "dist/index.d.ts": [
+        "dist-cjs/index.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node ../../scripts/finalize-package.mjs",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@types/node": "^22.10.7"
+  }
+}

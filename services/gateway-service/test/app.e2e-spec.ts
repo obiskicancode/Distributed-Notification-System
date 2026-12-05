@@ -1,3 +1,7 @@
+import { NotificationsRepository } from "../src/modules/notifications/notifications.repository"
+import { ProviderConfigurationsRepository } from "../src/modules/provider-configurations/provider-configurations.repository"
+import { WebhooksRepository } from "../src/modules/webhooks/webhooks.repository"
+import { ApiKeysRepository } from "../src/modules/api-keys/api-keys.repository"
 import { randomUUID } from "node:crypto"
 import { ValidationPipe } from "@nestjs/common"
 import { APP_GUARD } from "@nestjs/core"
@@ -6,21 +10,20 @@ import {
   type NestFastifyApplication,
 } from "@nestjs/platform-fastify"
 import { Test } from "@nestjs/testing"
-import { config } from "@dns/shared/config/index"
-import { StoreError } from "@dns/shared/application/store"
+import { config } from "@dns/runtime/config"
+import { StoreError } from "../src/common/errors/store-error"
 import { NotificationsController } from "../src/modules/notifications/notifications.controller"
 import { NotificationsService } from "../src/modules/notifications/notifications.service"
-import { InternalController } from "../src/modules/notifications/internal.controller"
-import { ApplicationGuard } from "../src/modules/applications/application.guard"
-import { ApplicationStore } from "../src/modules/applications/application.service"
-import { RedisService } from "../src/providers/redis.provider"
+import { NotificationsInternalController } from "../src/modules/notifications/internal.controller"
+import { ApplicationGuard } from "../src/common/guards/application.guard"
+import { RedisService } from "../src/infrastructure/redis/redis.provider"
 import { GlobalFilter } from "../src/common/exceptions/filters/global-filter"
-import { SwaggerGateway } from "../src/swagger/swaggerService"
-import { fetch_template } from "@dns/shared/helpers/fetch_template"
-import { RabbitMQProvider } from "../src/providers/rabbitmq.provider"
-import { payload_hash } from "@dns/shared/application/crypto"
+import { SwaggerGateway } from "../src/modules/documentation/documentation.service"
+import { fetch_template } from "@dns/runtime/service-clients/templates"
+import { RabbitMQProvider } from "../src/infrastructure/messaging/rabbitmq.provider"
+import { payload_hash } from "../src/common/security/crypto"
 
-jest.mock("@dns/shared/helpers/fetch_template", () => ({
+jest.mock("@dns/runtime/service-clients/templates", () => ({
   fetch_template: jest.fn(),
 }))
 const appA = { id: randomUUID(), name: "App A", rate_limit: 100 },
@@ -93,12 +96,15 @@ describe("Application API", () => {
       body: "Hello",
     })
     const module = await Test.createTestingModule({
-      controllers: [NotificationsController, InternalController],
+      controllers: [NotificationsController, NotificationsInternalController],
       providers: [
         NotificationsService,
         SwaggerGateway,
         { provide: APP_GUARD, useClass: ApplicationGuard },
-        { provide: ApplicationStore, useValue: store },
+        { provide: NotificationsRepository, useValue: store },
+        { provide: ProviderConfigurationsRepository, useValue: store },
+        { provide: WebhooksRepository, useValue: store },
+        { provide: ApiKeysRepository, useValue: store },
         { provide: RedisService, useValue: redis },
         { provide: RabbitMQProvider, useValue: { publish: jest.fn() } },
       ],

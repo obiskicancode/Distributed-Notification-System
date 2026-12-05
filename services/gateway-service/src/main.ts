@@ -1,10 +1,10 @@
-import { require_internal_secret } from "@dns/shared/utils/internal-auth"
-import { config } from "@dns/shared/config/index"
-import * as STATUS_CODES from "@dns/shared/constants/status-codes"
-import * as SYSTEM_MESSAGES from "@dns/shared/constants/system-message"
-import health_schema from "@dns/shared/schemas/health-schema"
-import { setup_graceful_shutdown } from "@dns/shared/utils/graceful-shutdown"
-import logger from "@dns/shared/utils/logger"
+import { require_internal_secret } from "@dns/runtime/http/internal-auth"
+import { config } from "@dns/runtime/config"
+import * as STATUS_CODES from "@dns/runtime/http/constants/status-codes"
+import * as SYSTEM_MESSAGES from "@dns/runtime/http/constants/system-message"
+import health_schema from "@dns/runtime/http/schemas/health-schema"
+import { setup_graceful_shutdown } from "@dns/runtime/shutdown"
+import logger from "@dns/runtime/logging/logger"
 import { ValidationPipe } from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"
 import {
@@ -59,7 +59,9 @@ async function bootstrap() {
     }),
   )
 
-  const { SwaggerGateway } = await import("./swagger/swaggerService")
+  const { SwaggerGateway } = await import(
+    "./modules/documentation/documentation.service"
+  )
   const swaggerGateway = app.get(SwaggerGateway)
   swaggerGateway.setup(app)
 

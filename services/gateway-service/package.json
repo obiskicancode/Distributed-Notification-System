@@ -16,10 +16,10 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:integration": "tsx --test test/integration/*.test.mjs"
   },
   "dependencies": {
-    "@dns/shared": "workspace:*",
     "@fastify/static": "^8.3.0",
     "@nestjs/axios": "^4.0.1",
     "@nestjs/cache-manager": "^3.0.1",
@@ -28,13 +28,17 @@
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/platform-fastify": "^11.1.8",
     "@nestjs/swagger": "^11.2.1",
-    "@nestjs/throttler": "^6.5.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "helmet": "^8.1.0",
-    "lodash.merge": "^4.6.2",
     "rxjs": "^7.8.2",
-    "redis": "^4.7.1"
+    "redis": "^4.7.1",
+    "@dns/contracts": "workspace:*",
+    "@dns/runtime": "workspace:*",
+    "axios": "^1.13.2",
+    "fastify": "^5.6.2",
+    "mysql2": "^3.15.3",
+    "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.14",
@@ -43,10 +47,11 @@
     "@swc/cli": "^0.6.0",
     "@swc/core": "^1.10.7",
     "@types/express": "^5.0.0",
-    "@types/lodash.merge": "^4.6.9",
     "source-map-support": "^0.5.21",
     "ts-loader": "^9.5.2",
-    "webpack-node-externals": "^3.0.0"
+    "webpack-node-externals": "^3.0.0",
+    "typescript": "^5.9.3",
+    "@types/node": "^22.10.7"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -57,7 +62,7 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.ts$": "ts-jest"
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
@@ -65,7 +70,6 @@
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {
-      "^@dns/shared/(.*)$": "<rootDir>/../../../shared/$1",
       "^(\\.{1,2}/.*)\\.js$": "$1"
     },
     "setupFilesAfterEnv": [

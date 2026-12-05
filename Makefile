@@ -40,93 +40,93 @@ help:
 # Docker management (production)
 # ----------------------------
 build:
-	docker compose -f dev.compose.yml build
+	docker compose -f infra/compose/development.yml build
 
 # Build single services
 build-gateway-service:
-	docker compose -f dev.compose.yml build gateway-service
+	docker compose -f infra/compose/development.yml build gateway-service
 
 build-email-service:
-	docker compose -f dev.compose.yml build email-service
+	docker compose -f infra/compose/development.yml build email-service
 
 build-template-service:
-	docker compose -f dev.compose.yml build template-service
+	docker compose -f infra/compose/development.yml build template-service
 
 build-webhook-service:
-	docker compose -f dev.compose.yml build webhook-service
+	docker compose -f infra/compose/development.yml build webhook-service
 
 build-push-service:
-	docker compose -f dev.compose.yml build push-service
+	docker compose -f infra/compose/development.yml build push-service
 
 up:
-	docker compose -f dev.compose.yml up -d
+	docker compose -f infra/compose/development.yml up -d
 
 up-build:
-	docker compose -f dev.compose.yml up -d --build
+	docker compose -f infra/compose/development.yml up -d --build
 
 down:
-	docker compose -f dev.compose.yml down
+	docker compose -f infra/compose/development.yml down
 
 restart:
-	docker compose -f dev.compose.yml restart
+	docker compose -f infra/compose/development.yml restart
 
 logs:
-	docker compose -f dev.compose.yml logs -f
+	docker compose -f infra/compose/development.yml logs -f
 
 logs-gateway:
-	docker compose -f dev.compose.yml logs -f gateway-service
+	docker compose -f infra/compose/development.yml logs -f gateway-service
 
 logs-email:
-	docker compose -f dev.compose.yml logs -f email-service
+	docker compose -f infra/compose/development.yml logs -f email-service
 
 logs-template:
-	docker compose -f dev.compose.yml logs -f template-service
+	docker compose -f infra/compose/development.yml logs -f template-service
 
 logs-webhook:
-	docker compose -f dev.compose.yml logs -f webhook-service
+	docker compose -f infra/compose/development.yml logs -f webhook-service
 
 logs-push:
-	docker compose -f dev.compose.yml logs -f push-service
+	docker compose -f infra/compose/development.yml logs -f push-service
 
 logs-rabbitmq:
-	docker compose -f dev.compose.yml logs -f rabbitmq
+	docker compose -f infra/compose/development.yml logs -f rabbitmq
 
 logs-mysql:
-	docker compose -f dev.compose.yml logs -f mysql
+	docker compose -f infra/compose/development.yml logs -f mysql
 
 clean:
-	docker compose -f dev.compose.yml down -v
+	docker compose -f infra/compose/development.yml down -v
 	docker system prune -f
 
 ps:
-	docker compose -f dev.compose.yml ps
+	docker compose -f infra/compose/development.yml ps
 
 # ----------------------------
 # Single service shells
 # ----------------------------
 shell-gateway:
-	docker compose -f dev.compose.yml exec gateway-service sh
+	docker compose -f infra/compose/development.yml exec gateway-service sh
 
 shell-email:
-	docker compose -f dev.compose.yml exec email-service sh
+	docker compose -f infra/compose/development.yml exec email-service sh
 
 shell-template:
-	docker compose -f dev.compose.yml exec template-service sh
+	docker compose -f infra/compose/development.yml exec template-service sh
 
 shell-webhook:
-	docker compose -f dev.compose.yml exec webhook-service sh
+	docker compose -f infra/compose/development.yml exec webhook-service sh
 
 shell-push:
-	docker compose -f dev.compose.yml exec push-service sh
+	docker compose -f infra/compose/development.yml exec push-service sh
 
 shell-mysql:
-	docker compose -f dev.compose.yml exec mysql mysql -u template_user -p
+	docker compose -f infra/compose/development.yml exec mysql mysql -u template_user -p
 
 # ----------------------------
 # Infrastructure services (for local development)
 # ----------------------------
 infra:
-	docker compose -f dev.compose.yml up -d mysql rabbitmq redis consul
+	docker compose -f infra/compose/development.yml up -d mysql rabbitmq redis consul
 	@echo "Infrastructure services started. Access:"
 	@echo "  MySQL:    localhost:3306"
 	@echo "  RabbitMQ: localhost:5672 (Management: http://localhost:15672)"
@@ -137,24 +137,24 @@ infra:
 # Rebuild specific service
 # ----------------------------
 rebuild-gateway:
-	docker compose -f dev.compose.yml build --no-cache gateway-service
-	docker compose -f dev.compose.yml up -d gateway-service
+	docker compose -f infra/compose/development.yml build --no-cache gateway-service
+	docker compose -f infra/compose/development.yml up -d gateway-service
 
 rebuild-email:
-	docker compose -f dev.compose.yml build --no-cache email-service
-	docker compose -f dev.compose.yml up -d email-service
+	docker compose -f infra/compose/development.yml build --no-cache email-service
+	docker compose -f infra/compose/development.yml up -d email-service
 
 rebuild-template:
-	docker compose -f dev.compose.yml build --no-cache template-service
-	docker compose -f dev.compose.yml up -d template-service
+	docker compose -f infra/compose/development.yml build --no-cache template-service
+	docker compose -f infra/compose/development.yml up -d template-service
 
 rebuild-webhook:
-	docker compose -f dev.compose.yml build --no-cache webhook-service
-	docker compose -f dev.compose.yml up -d webhook-service
+	docker compose -f infra/compose/development.yml build --no-cache webhook-service
+	docker compose -f infra/compose/development.yml up -d webhook-service
 
 rebuild-push:
-	docker compose -f dev.compose.yml build --no-cache push-service
-	docker compose -f dev.compose.yml up -d push-service
+	docker compose -f infra/compose/development.yml build --no-cache push-service
+	docker compose -f infra/compose/development.yml up -d push-service
 
 # ----------------------------
 # Health check

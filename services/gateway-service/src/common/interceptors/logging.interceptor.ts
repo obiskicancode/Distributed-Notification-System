@@ -1,5 +1,5 @@
-import logger from "@dns/shared/utils/logger"
-import { sanitize_object } from "@dns/shared/utils/sanitizer"
+import logger from "@dns/runtime/logging/logger"
+import { sanitize_object } from "@dns/runtime/logging/sanitizer"
 import {
   CallHandler,
   ExecutionContext,

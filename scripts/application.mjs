@@ -1,74 +1,98 @@
-/**
- * Operator CLI for provisioning applications, issuing and revoking keys, and
- * storing provider configurations directly against the notification store.
- *
- * @example
- * node scripts/application.mjs create "Orders" 100
- * node scripts/application.mjs configure <application-id> email ./smtp.json
- */
+// Optional HTTP client: all policy and persistence remain in the gateway.
 import dotenv from "dotenv"
 import { readFile } from "node:fs/promises"
-import { NotificationStore } from "../shared/dist/application/store.js"
-import { validate_configuration } from "../shared/dist/application/configuration.js"
 dotenv.config({ quiet: true })
-const [command, id, argument] = process.argv.slice(2)
-const store = new NotificationStore()
+const args = process.argv.slice(2)
+if (args[0] === "--") args.shift()
+const [command, id, argument, file] = args
+const base =
+  (process.env.NOTIFICATION_API_URL ?? "http://localhost:3000").replace(
+    /\/$/,
+    "",
+  ) + "/api/v1"
+async function request(method, path, body, management = false) {
+  const credential = management
+    ? process.env.APPLICATION_MANAGEMENT_KEY
+    : process.env.PROVISIONING_TOKEN
+  if (!credential)
+    throw new Error(
+      management ? "Set APPLICATION_MANAGEMENT_KEY" : "Set PROVISIONING_TOKEN",
+    )
+  const response = await fetch(base + path, {
+    method,
+    headers: {
+      [management ? "X-API-Key" : "X-Provisioning-Token"]: credential,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(15000),
+  })
+  const text = await response.text(),
+    result = text ? JSON.parse(text) : undefined
+  if (!response.ok)
+    throw new Error(
+      `HTTP ${response.status}: ${JSON.stringify(result?.message ?? "Request failed")}`,
+    )
+  return result
+}
 try {
-  await store.initialize()
   let result
   switch (command) {
     case "create":
-      result = await store.create_application(
-        id ?? "",
-        argument === undefined ? 100 : Number(argument),
-      )
+      result = await request("POST", "/applications", {
+        name: id,
+        rate_limit: argument === undefined ? 100 : Number(argument),
+      })
       break
     case "list":
-      result = await store.list_applications()
+      result = await request("GET", "/applications")
       break
     case "key":
-      result = await store.issue_key(id, argument ?? "delivery")
+      result = await request("POST", `/applications/${id}/keys`, {
+        role: argument ?? "delivery",
+      })
       break
     case "revoke-key":
-      await store.revoke_key(id)
-      result = { revoked_key_id: id }
-      break
-    case "disable":
-      await store.set_enabled(id, false)
-      result = { disabled_application_id: id }
+      result = await request(
+        "DELETE",
+        `/applications/me/keys/${id}`,
+        undefined,
+        true,
+      )
       break
     case "enable":
-      await store.set_enabled(id, true)
-      result = { enabled_application_id: id }
+    case "disable":
+      result = await request("PATCH", `/applications/${id}`, {
+        enabled: command === "enable",
+      })
       break
     case "configure": {
-      const [file] = process.argv.slice(5)
       if (!["email", "push", "webhook"].includes(argument) || !file)
         throw new Error(
-          "Usage: configure <application-id> <email|push|webhook> <json-file|->",
+          "Usage: configure APPLICATION_ID email|push|webhook JSON_FILE_OR_DASH",
         )
-      let raw = ""
+      const current = await request("GET", "/applications/me", undefined, true)
+      if (current.data.id !== id)
+        throw new Error("Management key belongs to a different application")
+      let input = ""
       if (file === "-") {
-        for await (const chunk of process.stdin) raw += chunk.toString()
-      } else raw = await readFile(file, "utf8")
-      const configuration = await validate_configuration(
-        argument,
-        JSON.parse(raw),
+        for await (const chunk of process.stdin) input += chunk.toString()
+      } else input = await readFile(file, "utf8")
+      result = await request(
+        "PUT",
+        `/applications/me/configurations/${argument}`,
+        JSON.parse(input),
+        true,
       )
-      result = await store.configure(id, argument, configuration)
-      if (argument === "webhook")
-        result = { ...result, webhook_secret: configuration.secret }
       break
     }
     default:
       throw new Error(
-        "Commands: create <name> [requests-per-minute], list, key <application-id> [delivery|management], revoke-key <key-id>, enable|disable <application-id>, configure <application-id> <email|push|webhook> <json-file|->",
+        "Commands: create NAME [RATE], list, key APPLICATION_ID [delivery|management], revoke-key KEY_ID, enable|disable APPLICATION_ID, configure APPLICATION_ID KIND JSON_FILE_OR_DASH",
       )
   }
-  process.stdout.write(JSON.stringify(result, null, 2) + "\n")
+  console.log(JSON.stringify(result ?? { success: true }, null, 2))
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1
-} finally {
-  await store.close()
 }
