@@ -145,18 +145,3 @@ jobs:
             # Health check
             sleep 10
             make health
-
-  # Job 4: Notify on failure
-  notify:
-    name: Notify on Failure
-    runs-on: ubuntu-latest
-    needs: [lint-and-test, build, deploy]
-    if: failure()
-
-    steps:
-      - name: Send notification
-        run: |
-          echo "Pipeline failed for ${{ github.repository }} on branch ${{ github.ref_name }}"
-          echo "Triggered by: ${{ github.actor }}"
-          echo "Commit: ${{ github.sha }}"
-          # Add your notification service here (Slack, Discord, Email, etc.)
