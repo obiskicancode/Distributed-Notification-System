@@ -27,7 +27,6 @@ lerna-debug.log*
 
 # Docker
 docker-compose.override.yml
-.dockerignore
 
 # Testing
 coverage/
@@ -56,3 +55,5 @@ gateway-fastify/
 IMPROVEMENTS.txt
 AWS_SETUP.md
 CLOUDWATCH_SETUP.md
+# Local application provider credentials
+.secrets/

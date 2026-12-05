@@ -95,6 +95,8 @@ services:
     env_file:
       - .env
     depends_on:
+      mysql:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       consul:
@@ -173,21 +175,21 @@ services:
       - dns-network
     restart: unless-stopped
 
-  user-service:
+  webhook-service:
     build:
       context: ./
-      dockerfile: services/user-service/Dockerfile
-    container_name: dns-user-service
+      dockerfile: services/webhook-service/Dockerfile
+    container_name: dns-webhook-service
     environment:
       NODE_ENV: development
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
-    ports:
-      - "127.0.0.1:3004:3004"
     env_file:
       - .env
+    ports:
+      - "127.0.0.1:3005:3005"
     depends_on:
-      mysql:
+      rabbitmq:
         condition: service_healthy
       consul:
         condition: service_healthy

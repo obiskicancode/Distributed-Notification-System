@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.env
+.env.*
+.secrets
+.aws
+.codex
+.agents
+*.log
+**/*.tsbuildinfo
+mysql-data

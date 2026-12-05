@@ -15,7 +15,10 @@
     "test": "pnpm --filter gateway-service test --runInBand",
     "test:e2e": "pnpm --filter gateway-service test:e2e --runInBand",
     "test:runtime": "pnpm build:all && node --test tests/runtime.test.mjs",
-    "test:broker": "node --test tests/broker.test.mjs"
+    "test:broker": "node --test tests/broker.test.mjs",
+    "app": "node scripts/application.mjs",
+    "test:integration": "node --test tests/application.integration.test.mjs",
+    "test:live": "node --test tests/live.test.mjs"
   },
   "lint-staged": {
     "*.ts": [

@@ -12,6 +12,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - backend
     restart: unless-stopped
 
   gateway-service:
@@ -78,13 +80,11 @@ services:
       - backend
     restart: unless-stopped
 
-  user-service:
+  webhook-service:
     build:
       context: ./
-      dockerfile: services/user-service/Dockerfile
-    container_name: dns-user-service
-    ports:
-      - "3004:3004"
+      dockerfile: services/webhook-service/Dockerfile
+    container_name: dns-webhook-service
     env_file:
       - .env.production
     depends_on:
