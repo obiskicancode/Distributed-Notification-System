@@ -1,3 +1,4 @@
+import { config } from "@dns/runtime/config"
 import { createPrivateKey, randomBytes } from "node:crypto"
 import { webhook_target } from "@dns/runtime/http/webhook"
 import type { ConfigurationKind } from "@dns/contracts"
@@ -44,11 +45,7 @@ export async function validate_configuration(
       throw new Error("SMTP secure must be a boolean")
     if (data.require_tls !== undefined && typeof data.require_tls !== "boolean")
       throw new Error("SMTP require_tls must be a boolean")
-    if (
-      process.env.NODE_ENV === "production" &&
-      !data.secure &&
-      data.require_tls === false
-    )
+    if (config.is_prod && !data.secure && data.require_tls === false)
       throw new Error("Production SMTP must use TLS")
     if (Boolean(data.user) !== Boolean(data.password))
       throw new Error("SMTP user and password must be supplied together")

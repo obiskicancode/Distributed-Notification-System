@@ -1,3 +1,4 @@
+import { config } from "../config/index.js"
 import type { FastifyReply, FastifyRequest } from "fastify"
 import * as STATUS_CODES from "./constants/status-codes.js"
 import * as SYSTEM_MESSAGES from "./constants/system-message.js"
@@ -42,7 +43,7 @@ const errorHandler = (
       : STATUS_CODES.INTERNAL_SERVER_ERROR)
   const isOperational =
     err.is_operational ?? (statusCode >= 400 && statusCode < 500)
-  const isDevelopment = process.env.NODE_ENV !== "production"
+  const isDevelopment = !config.is_prod
 
   const errorContext = {
     message: err.message,

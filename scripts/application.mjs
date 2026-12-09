@@ -1,19 +1,14 @@
 // Optional HTTP client: all policy and persistence remain in the gateway.
-import dotenv from "dotenv"
+import { config } from "@dns/runtime/config"
 import { readFile } from "node:fs/promises"
-dotenv.config({ quiet: true })
 const args = process.argv.slice(2)
 if (args[0] === "--") args.shift()
 const [command, id, argument, file] = args
-const base =
-  (process.env.NOTIFICATION_API_URL ?? "http://localhost:3000").replace(
-    /\/$/,
-    "",
-  ) + "/api/v1"
+const base = config.NOTIFICATION_API_URL.replace(/\/$/, "") + "/api/v1"
 async function request(method, path, body, management = false) {
   const credential = management
-    ? process.env.APPLICATION_MANAGEMENT_KEY
-    : process.env.PROVISIONING_TOKEN
+    ? config.APPLICATION_MANAGEMENT_KEY
+    : config.PROVISIONING_TOKEN
   if (!credential)
     throw new Error(
       management ? "Set APPLICATION_MANAGEMENT_KEY" : "Set PROVISIONING_TOKEN",

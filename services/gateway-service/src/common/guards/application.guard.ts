@@ -1,3 +1,4 @@
+import { config } from "@dns/runtime/config"
 import {
   CanActivate,
   ExecutionContext,
@@ -48,7 +49,7 @@ export class ApplicationGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<ApplicationRequest>()
     delete request.headers["x-application-id"]
     if (this.reflector.getAllAndOverride<boolean>(PROVISIONING_ONLY, targets)) {
-      const expected = process.env.PROVISIONING_TOKEN
+      const expected = config.PROVISIONING_TOKEN
       if (!expected || expected.length < 32)
         throw new HttpException(
           "Application provisioning is not configured",

@@ -1,3 +1,4 @@
+import { config } from "../config/index.js"
 import { createHmac } from "node:crypto"
 import { lookup } from "node:dns/promises"
 import { BlockList, isIP } from "node:net"
@@ -39,10 +40,7 @@ for (const [address, prefix] of [
  * `WEBHOOK_ALLOW_PRIVATE=true`.
  */
 export function private_webhooks_allowed() {
-  return (
-    process.env.NODE_ENV !== "production" &&
-    process.env.WEBHOOK_ALLOW_PRIVATE === "true"
-  )
+  return !config.is_prod && config.WEBHOOK_ALLOW_PRIVATE
 }
 
 /**

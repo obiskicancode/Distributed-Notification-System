@@ -1,3 +1,4 @@
+import { config } from "@dns/runtime/config"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { randomUUID } from "node:crypto"
@@ -6,8 +7,8 @@ import { webhook_signature, webhook_target } from "@dns/runtime/http/webhook"
 import { send_webhook } from "../../src/providers/webhook-http.provider.ts"
 
 test("webhooks sign the exact raw body and block private targets by default", async () => {
-  process.env.NODE_ENV = "test"
-  delete process.env.WEBHOOK_ALLOW_PRIVATE
+  config.NODE_ENV = "test"
+  config.WEBHOOK_ALLOW_PRIVATE = false
   await assert.rejects(webhook_target("http://127.0.0.1:1234/hook"))
   await assert.rejects(webhook_target("https://127.0.0.1:1234/hook"))
   const secret = "x".repeat(32),
@@ -27,7 +28,11 @@ test("webhooks sign the exact raw body and block private targets by default", as
   })
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
   try {
-    process.env.WEBHOOK_ALLOW_PRIVATE = "true"
+    config.WEBHOOK_ALLOW_PRIVATE = true
+    config.NODE_ENV = "production"
+    await assert.rejects(webhook_target("http://127.0.0.1:1234/hook"))
+    await assert.rejects(webhook_target("https://127.0.0.1:1234/hook"))
+    config.NODE_ENV = "test"
     await send_webhook(
       { url: `http://127.0.0.1:${server.address().port}/hook`, secret },
       event,
@@ -40,6 +45,6 @@ test("webhooks sign the exact raw body and block private targets by default", as
     assert.deepEqual(JSON.parse(received.body), event)
   } finally {
     await new Promise(resolve => server.close(resolve))
-    delete process.env.WEBHOOK_ALLOW_PRIVATE
+    config.WEBHOOK_ALLOW_PRIVATE = false
   }
 })

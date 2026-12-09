@@ -1,9 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { randomUUID, randomBytes } from "node:crypto"
-import dotenv from "dotenv"
 import { webhook_signature } from "@dns/runtime/http/webhook"
-dotenv.config({ quiet: true })
 const enabled = process.env.RUN_LIVE_INTEGRATION === "true"
 test(
   "two applications send through their own SMTP settings and receive retried signed webhooks",

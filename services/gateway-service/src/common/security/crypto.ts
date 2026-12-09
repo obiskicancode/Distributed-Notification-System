@@ -1,3 +1,4 @@
+import { config } from "@dns/runtime/config"
 import {
   createCipheriv,
   createDecipheriv,
@@ -12,10 +13,7 @@ import {
  * @throws When `APPLICATION_ENCRYPTION_KEY` decodes to fewer than 32 bytes.
  */
 export function encryption_key(): Buffer {
-  const key = Buffer.from(
-    process.env.APPLICATION_ENCRYPTION_KEY ?? "",
-    "base64",
-  )
+  const key = Buffer.from(config.APPLICATION_ENCRYPTION_KEY ?? "", "base64")
   if (key.length < 32)
     throw new Error(
       "APPLICATION_ENCRYPTION_KEY must decode from base64 to at least 32 bytes",

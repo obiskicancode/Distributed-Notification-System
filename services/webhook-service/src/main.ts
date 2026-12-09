@@ -19,11 +19,11 @@ import { consume_webhooks } from "./consumers/webhook.consumer.js"
 async function start() {
   require_internal_secret()
   await consume_webhooks()
-  const port = Number(process.env.WEBHOOK_SERVICE_PORT ?? 3005)
+  const port = config.WEBHOOK_SERVICE_PORT
   const server = create_app()
-  await new Promise<void>(resolve => server.listen(port, "0.0.0.0", resolve))
+  await new Promise<void>(resolve => server.listen(port, config.HOST, resolve))
   const consul = {
-    service_name: "webhook-service",
+    service_name: config.WEBHOOK_SERVICE,
     service_port: port,
     consul_host: config.CONSUL_HOST,
     consul_port: config.CONSUL_PORT,

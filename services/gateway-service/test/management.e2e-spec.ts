@@ -1,3 +1,4 @@
+import { config } from "@dns/runtime/config"
 import { ProviderConfigurationsService } from "../src/modules/provider-configurations/provider-configurations.service"
 import { ApplicationsController } from "../src/modules/applications/applications.controller"
 import { ProvisioningController } from "../src/modules/applications/provisioning.controller"
@@ -132,7 +133,7 @@ describe("HTTP application management", () => {
     set: jest.fn(() => Promise.resolve()),
   }
   beforeAll(async () => {
-    process.env.PROVISIONING_TOKEN = token
+    config.PROVISIONING_TOKEN = token
     const module = await Test.createTestingModule({
       controllers: [
         ApplicationsController,

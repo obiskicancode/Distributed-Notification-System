@@ -1,3 +1,4 @@
+import { config } from "@dns/runtime/config"
 import logger from "@dns/runtime/logging/logger"
 import { TemplateDataSource } from "../../infrastructure/database/datasource.js"
 import { db_destroy, db_init } from "../../infrastructure/database/lifecycle.js"
@@ -107,7 +108,7 @@ const randomNumber = (min: number, max: number) => {
 // eslint-disable-next-line @typescript-eslint/no-floating-promises
 ;(async () => {
   try {
-    const application_id = process.env.SEED_APPLICATION_ID
+    const application_id = config.SEED_APPLICATION_ID
     if (!application_id || !/^[0-9a-f-]{36}$/.test(application_id))
       throw new Error(
         "Set SEED_APPLICATION_ID to the owning application's UUID",

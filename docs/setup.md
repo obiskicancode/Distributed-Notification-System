@@ -22,3 +22,5 @@ When upgrading from the old development system, stop old workers and discard or 
 If Redis logs a memory-overcommit warning on Linux, enable it on the Docker host with `sudo sysctl vm.overcommit_memory=1`. Persist the setting in `/etc/sysctl.d/` if appropriate for the host.
 
 For host development, install dependencies with `pnpm install --frozen-lockfile` and run `pnpm build:packages` before building individual services. See [API setup](api.md) for HTTP onboarding.
+
+Application code reads configuration through `@dns/runtime/config`. The runtime loads the root `.env` once, whether commands start at the workspace root or inside a service; existing process variables take precedence. Restart services after changing environment values. `.env.example` lists shared application settings, container initialization settings, and optional HTTP client/seed settings. SMTP and Firebase credentials are configured per application through the API; JWT settings are not used by this system.
