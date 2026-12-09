@@ -161,8 +161,8 @@ rebuild-push:
 # ----------------------------
 health:
 	@echo "Checking service health..."
-	@curl -f http://localhost:3000/health || echo "Gateway Service: DOWN"
-	@curl -f http://localhost:3001/health || echo "Email Service: DOWN"
-	@curl -f http://localhost:3002/health || echo "Template Service: DOWN"
-	@curl -f http://localhost:3003/health || echo "Push Service: DOWN"
-	@curl -f http://localhost:3005/health || echo "Webhook Service: DOWN"
+	@curl -f http://localhost:3003/health || echo "Gateway Service: DOWN"
+	@curl -f http://localhost:3005/health || echo "Email Service: DOWN"
+	@curl -f http://localhost:3004/health || echo "Template Service: DOWN"
+	@curl -f http://localhost:3006/health || echo "Push Service: DOWN"
+	@curl -f http://localhost:3007/health || echo "Webhook Service: DOWN"

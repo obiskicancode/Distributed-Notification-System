@@ -3,6 +3,7 @@ import "./load-env.js"
 
 /** Builds the shared runtime configuration from an environment snapshot. */
 export function create_config(env: NodeJS.ProcessEnv) {
+  const gateway_service_port = Number(env.GATEWAY_SERVICE_PORT ?? 3003)
   const is_dev = env.NODE_ENV === "development"
   return {
     NODE_ENV: env.NODE_ENV,
@@ -21,11 +22,11 @@ export function create_config(env: NodeJS.ProcessEnv) {
     PUSH_SERVICE: "push-service",
     WEBHOOK_SERVICE: "webhook-service",
 
-    TEMPLATE_SERVICE_PORT: Number(env.TEMPLATE_SERVICE_PORT ?? 3002),
-    GATEWAY_SERVICE_PORT: Number(env.GATEWAY_SERVICE_PORT ?? 3000),
-    EMAIL_SERVICE_PORT: Number(env.EMAIL_SERVICE_PORT ?? 3001),
-    PUSH_SERVICE_PORT: Number(env.PUSH_SERVICE_PORT ?? 3003),
-    WEBHOOK_SERVICE_PORT: Number(env.WEBHOOK_SERVICE_PORT ?? 3005),
+    GATEWAY_SERVICE_PORT: gateway_service_port,
+    TEMPLATE_SERVICE_PORT: Number(env.TEMPLATE_SERVICE_PORT ?? 3004),
+    EMAIL_SERVICE_PORT: Number(env.EMAIL_SERVICE_PORT ?? 3005),
+    PUSH_SERVICE_PORT: Number(env.PUSH_SERVICE_PORT ?? 3006),
+    WEBHOOK_SERVICE_PORT: Number(env.WEBHOOK_SERVICE_PORT ?? 3007),
     HOST: "0.0.0.0",
 
     NOTIFICATION_SERVICE_DB: env.NOTIFICATION_SERVICE_DB,
@@ -53,7 +54,8 @@ export function create_config(env: NodeJS.ProcessEnv) {
       .map(origin => origin.trim())
       .filter(Boolean),
 
-    NOTIFICATION_API_URL: env.NOTIFICATION_API_URL ?? "http://localhost:3000",
+    NOTIFICATION_API_URL:
+      env.NOTIFICATION_API_URL ?? `http://localhost:${gateway_service_port}`,
     APPLICATION_MANAGEMENT_KEY: env.APPLICATION_MANAGEMENT_KEY,
     SEED_APPLICATION_ID: env.SEED_APPLICATION_ID,
 

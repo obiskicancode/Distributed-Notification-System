@@ -35,5 +35,5 @@ COPY --from=builder /app/packages/contracts/dist-cjs ./packages/contracts/dist-c
 COPY --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --from=builder /app/packages/runtime/dist-cjs ./packages/runtime/dist-cjs
 COPY --from=builder /app/services/webhook-service/dist ./services/webhook-service/dist
-EXPOSE 3005
+EXPOSE 3007
 CMD ["node","services/webhook-service/dist/main.js"]

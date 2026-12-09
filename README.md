@@ -10,7 +10,7 @@ Copy `.env.example` to `.env` and configure the secrets and credentials describe
 make up-build
 ```
 
-Open [Swagger UI](http://localhost:3000/docs). Register an application with the operator provisioning token, then use its management key to configure SMTP/Firebase, templates, webhooks and delivery keys. Setup is entirely available through HTTP.
+Open [Swagger UI](http://localhost:3003/docs). Register an application with the operator provisioning token, then use its management key to configure SMTP/Firebase, templates, webhooks and delivery keys. Setup is entirely available through HTTP.
 
 ## Documentation
 

@@ -5,8 +5,8 @@ Run commands from the repository root. Development uses `make up-build` (`dev.co
 The production manifest is `compose.yml`. It expects a pre-existing external Docker network named `backend` and external PostgreSQL, Redis and RabbitMQ configured in root `.env.production`; it starts Consul and the five application services. Review the host bindings and put the gateway behind HTTPS; restrict infrastructure and worker access.
 
 ```sh
-docker compose -f compose.yml build
-docker compose -f compose.yml up -d
+docker compose --env-file .env.production -f compose.yml build
+docker compose --env-file .env.production -f compose.yml up -d
 ```
 
 For registry deployments, set an image reference for each service through your deployment override before using `pull` and `up --no-build`. The supplied production manifest builds locally; CI’s deployment step also builds on the server.

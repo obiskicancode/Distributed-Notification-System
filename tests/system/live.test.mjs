@@ -1,7 +1,9 @@
+import { config } from "@dns/runtime/config"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { randomUUID, randomBytes } from "node:crypto"
 import { webhook_signature } from "@dns/runtime/http/webhook"
+const gateway = config.NOTIFICATION_API_URL.replace(/\/$/, "")
 const enabled = process.env.RUN_LIVE_INTEGRATION === "true"
 test(
   "two applications send through their own SMTP settings and receive retried signed webhooks",
@@ -21,7 +23,7 @@ test(
       management_keys = [],
       templates = []
     const api = async (key, path, method = "GET", body) => {
-      const response = await fetch(`http://127.0.0.1:3000/api/v1${path}`, {
+      const response = await fetch(`${gateway}/api/v1${path}`, {
         method,
         headers: {
           "x-api-key": key,
@@ -39,20 +41,17 @@ test(
     const run_id = randomUUID()
     try {
       for (const label of ["A", "B"]) {
-        const registration = await fetch(
-          "http://127.0.0.1:3000/api/v1/applications",
-          {
-            method: "POST",
-            headers: {
-              "X-Provisioning-Token": process.env.PROVISIONING_TOKEN,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              name: `live-integration-${label}`,
-              rate_limit: 1000,
-            }),
+        const registration = await fetch(`${gateway}/api/v1/applications`, {
+          method: "POST",
+          headers: {
+            "X-Provisioning-Token": process.env.PROVISIONING_TOKEN,
+            "Content-Type": "application/json",
           },
-        )
+          body: JSON.stringify({
+            name: `live-integration-${label}`,
+            rate_limit: 1000,
+          }),
+        })
         const registrationBody = await registration.json()
         assert.equal(registration.status, 201, JSON.stringify(registrationBody))
         const { application: app, key: management } = registrationBody.data
@@ -216,7 +215,7 @@ test(
           .status,
         401,
       )
-      const spec = await (await fetch("http://127.0.0.1:3000/docs/json")).json()
+      const spec = await (await fetch(`${gateway}/docs/json`)).json()
       assert.equal(
         spec.components.securitySchemes["application-key"].name,
         "X-API-Key",

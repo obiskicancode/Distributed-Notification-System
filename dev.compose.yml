@@ -65,7 +65,7 @@ services:
     image: postgres:17-alpine
     container_name: dns-postgres
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     env_file:
       - ./.env
     volumes:
@@ -90,7 +90,7 @@ services:
       CONSUL_HOST: consul
       REDIS_HOST: redis
     ports:
-      - "3000:3000"
+      - "${GATEWAY_SERVICE_PORT:-3003}:${GATEWAY_SERVICE_PORT:-3003}"
     env_file:
       - ./.env
     depends_on:
@@ -116,7 +116,7 @@ services:
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
     ports:
-      - "127.0.0.1:3001:3001"
+      - "127.0.0.1:${EMAIL_SERVICE_PORT:-3005}:${EMAIL_SERVICE_PORT:-3005}"
     env_file:
       - ./.env
     depends_on:
@@ -138,7 +138,7 @@ services:
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
     ports:
-      - "127.0.0.1:3002:3002"
+      - "127.0.0.1:${TEMPLATE_SERVICE_PORT:-3004}:${TEMPLATE_SERVICE_PORT:-3004}"
     env_file:
       - ./.env
     depends_on:
@@ -160,7 +160,7 @@ services:
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
     ports:
-      - "127.0.0.1:3003:3003"
+      - "127.0.0.1:${PUSH_SERVICE_PORT:-3006}:${PUSH_SERVICE_PORT:-3006}"
     env_file:
       - ./.env
     depends_on:
@@ -186,7 +186,7 @@ services:
     env_file:
       - ./.env
     ports:
-      - "127.0.0.1:3005:3005"
+      - "127.0.0.1:${WEBHOOK_SERVICE_PORT:-3007}:${WEBHOOK_SERVICE_PORT:-3007}"
     depends_on:
       rabbitmq:
         condition: service_healthy

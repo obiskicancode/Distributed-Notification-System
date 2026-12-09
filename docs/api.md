@@ -2,7 +2,7 @@
 
 ## HTTP setup: register, configure and send
 
-Open [Swagger UI](http://localhost:3000/docs). The complete setup is available through its endpoints, or directly from your backend. There are no local user accounts or login flows.
+Open [Swagger UI](http://localhost:3003/docs). The complete setup is available through its endpoints, or directly from your backend. There are no local user accounts or login flows.
 
 Three credentials serve different purposes:
 
@@ -124,7 +124,7 @@ The optional `scripts/application.mjs` helper uses these same HTTP endpoints. Se
 Authenticate template requests with `X-API-Key`. Template writes require a management key; delivery keys can read templates. Each application sees only its own templates. The same code can exist independently in different applications and channels.
 
 ```sh
-curl http://localhost:3000/api/v1/templates/ \
+curl http://localhost:3003/api/v1/templates/ \
   -H "X-API-Key: $MANAGEMENT_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"name":"order_confirmation","type":"EMAIL","subject":"Order {{order_number}}","body":"<p>Hello {{name}}, your order is confirmed.</p>"}'
@@ -139,7 +139,7 @@ Swagger calls the single-item path parameter `template_identifier`: it is the te
 ## Send and track notifications
 
 ```sh
-curl http://localhost:3000/api/v1/notifications/send \
+curl http://localhost:3003/api/v1/notifications/send \
   -H "X-API-Key: $NOTIFICATION_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
@@ -156,7 +156,7 @@ For push, set `notification_type` to `push` and `recipient` to `{"push_tokens":[
 A 202 response contains `data.notification_id`. Acceptance means the notification and outgoing queue entry are committed to PostgreSQL. It does not mean the provider has accepted or delivered the message.
 
 ```sh
-curl http://localhost:3000/api/v1/notifications/NOTIFICATION_ID \
+curl http://localhost:3003/api/v1/notifications/NOTIFICATION_ID \
   -H "X-API-Key: $NOTIFICATION_API_KEY"
 ```
 
@@ -205,6 +205,6 @@ Production webhook destinations must use HTTPS, resolve to public addresses and 
 
 ## Swagger and validation
 
-The unified UI is at [http://localhost:3000/docs](http://localhost:3000/docs), with JSON at [http://localhost:3000/docs/json](http://localhost:3000/docs/json). Authorize using `application-key` and the complete key, without a Bearer prefix. The UI and `/health` are public. Internal worker endpoints are excluded from the public spec.
+The unified UI is at [http://localhost:3003/docs](http://localhost:3003/docs), with JSON at [http://localhost:3003/docs/json](http://localhost:3003/docs/json). Authorize using `application-key` and the complete key, without a Bearer prefix. The UI and `/health` are public. Internal worker endpoints are excluded from the public spec.
 
 Direct template-service requests require both `x-internal-secret` and `x-application-id`. Email, push and webhook workers expose health endpoints; there are no direct HTTP send endpoints. The gateway caches complete merged specs for 60 seconds and marks uncached partial results with `X-Documentation-Unavailable-Services`.

@@ -35,5 +35,5 @@ COPY --from=builder /app/packages/contracts/dist-cjs ./packages/contracts/dist-c
 COPY --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --from=builder /app/packages/runtime/dist-cjs ./packages/runtime/dist-cjs
 COPY --from=builder /app/services/template-service/dist ./services/template-service/dist
-EXPOSE 3002
+EXPOSE 3004
 CMD ["node","services/template-service/dist/main.js"]
