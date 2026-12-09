@@ -25,6 +25,9 @@ describe("Proxy service credentials", () => {
       "x-internal-secret": "spoofed",
       "x-user-id": "victim",
       "x-provisioning-token": "operator-secret",
+      "x-operator-signature": "operator-proof",
+      "x-operator-timestamp": "1234567890",
+      "x-operator-nonce": "operator-nonce",
     },
     body: {},
     query: {},
@@ -45,6 +48,12 @@ describe("Proxy service credentials", () => {
     expect(spy.mock.calls[0][0].headers).not.toHaveProperty(
       "x-provisioning-token",
     )
+    for (const header of [
+      "x-operator-signature",
+      "x-operator-timestamp",
+      "x-operator-nonce",
+    ])
+      expect(spy.mock.calls[0][0].headers).not.toHaveProperty(header)
   })
   it("uses the configured service credential only for trusted handlers", async () => {
     const original = config.INTERNAL_SERVICE_SECRET

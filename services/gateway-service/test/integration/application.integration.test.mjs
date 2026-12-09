@@ -2,8 +2,14 @@ import { createRequire } from "node:module"
 const require = createRequire(import.meta.url)
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { randomUUID, randomBytes } from "node:crypto"
+import { generateKeyPairSync, randomUUID, randomBytes } from "node:crypto"
 import { create_test_store } from "../support/persistence.mjs"
+const {
+  activation_message,
+  activation_context,
+  sign_proof,
+  decrypt_key,
+} = require("@dns/runtime/http/credential-proof")
 const { payload_hash } = require("../../src/common/security/crypto.ts")
 const { config } = require("@dns/runtime/config")
 const enabled = Boolean(process.env.TEST_NOTIFICATION_SERVICE_DB)
@@ -161,13 +167,45 @@ test(
         store.retry_webhook(a.id, eventId),
         error => error.status === 409,
       )
+      const signing = generateKeyPairSync("ed25519", {
+        privateKeyEncoding: { type: "pkcs8", format: "pem" },
+        publicKeyEncoding: { type: "spki", format: "pem" },
+      })
+      const encryption = generateKeyPairSync("x25519", {
+        privateKeyEncoding: { type: "pkcs8", format: "pem" },
+        publicKeyEncoding: { type: "spki", format: "pem" },
+      })
       const registered = await store.register_application(
         "http-management-registration",
         42,
+        {
+          signing_public_key: signing.publicKey,
+          encryption_public_key: encryption.publicKey,
+        },
+        { type: "operator", id: "test-operator" },
+      )
+      const grant = registered.activation
+      const activated = await store.activate_application(
+        grant.application_id,
+        grant.activation_token,
+        sign_proof(
+          activation_message(
+            grant.application_id,
+            grant.activation_id,
+            grant.activation_token,
+            grant.challenge,
+          ),
+          signing.privateKey,
+        ),
+      )
+      const managementKey = decrypt_key(
+        activated.encrypted_key,
+        encryption.privateKey,
+        activation_context(grant.application_id, grant.activation_id),
       )
       apps.push(registered.application.id)
       assert.equal(
-        (await store.authenticate(registered.key.api_key)).key_role,
+        (await store.authenticate(managementKey.api_key)).key_role,
         "management",
       )
       assert.equal(
@@ -335,6 +373,14 @@ test(
         )
         await store.pool.query(
           "DELETE FROM application_configurations WHERE application_id=$1",
+          [app],
+        )
+        await store.pool.query(
+          "DELETE FROM application_activations WHERE application_id=$1",
+          [app],
+        )
+        await store.pool.query(
+          "DELETE FROM credential_audit_events WHERE application_id=$1",
           [app],
         )
         await store.pool.query("DELETE FROM applications WHERE id=$1", [app])

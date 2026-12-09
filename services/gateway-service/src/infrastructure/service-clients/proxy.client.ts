@@ -49,6 +49,9 @@ export class Fetch {
     delete cleanHeaders["x-internal-secret"]
     delete cleanHeaders["x-api-key"]
     delete cleanHeaders["x-provisioning-token"]
+    delete cleanHeaders["x-operator-signature"]
+    delete cleanHeaders["x-operator-timestamp"]
+    delete cleanHeaders["x-operator-nonce"]
     delete cleanHeaders["x-application-id"]
     if (this.trusted) {
       cleanHeaders["x-internal-secret"] = config.INTERNAL_SERVICE_SECRET

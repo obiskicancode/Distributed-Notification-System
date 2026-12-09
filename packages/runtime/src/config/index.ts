@@ -37,7 +37,7 @@ export function create_config(env: NodeJS.ProcessEnv) {
     CONSUL_HOST: env.CONSUL_HOST!,
     CONSUL_PORT: Number(env.CONSUL_PORT ?? 8500),
 
-    PROVISIONING_TOKEN: env.PROVISIONING_TOKEN,
+    OPERATOR_PUBLIC_KEY: env.OPERATOR_PUBLIC_KEY,
     INTERNAL_SERVICE_SECRET: env.INTERNAL_SERVICE_SECRET!,
     APPLICATION_ENCRYPTION_KEY: env.APPLICATION_ENCRYPTION_KEY,
     WEBHOOK_ALLOW_PRIVATE: env.WEBHOOK_ALLOW_PRIVATE === "true",
@@ -53,11 +53,6 @@ export function create_config(env: NodeJS.ProcessEnv) {
       .split(",")
       .map(origin => origin.trim())
       .filter(Boolean),
-
-    NOTIFICATION_API_URL:
-      env.NOTIFICATION_API_URL ?? `http://localhost:${gateway_service_port}`,
-    APPLICATION_MANAGEMENT_KEY: env.APPLICATION_MANAGEMENT_KEY,
-    SEED_APPLICATION_ID: env.SEED_APPLICATION_ID,
 
     BREAKER_OPTIONS: is_dev
       ? {

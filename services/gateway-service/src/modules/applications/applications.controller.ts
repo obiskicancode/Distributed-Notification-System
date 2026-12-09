@@ -69,7 +69,7 @@ export class ApplicationsController {
   @ApiOperation({
     summary: "Disable your application",
     description:
-      "All of its keys stop authenticating. Accepted jobs continue. An operator can re-enable the application using the provisioning token.",
+      "All of its keys stop authenticating. Accepted jobs continue. An operator can re-enable the application using a signed operator request.",
   })
   async disableMe(@Req() request: ApplicationRequest) {
     await this.store.set_enabled(request.application.id, false)

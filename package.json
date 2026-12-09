@@ -12,7 +12,7 @@
     "lint:fix": "eslint \"{services,packages}/**/*.ts\" --fix",
     "type-check": "pnpm -r --parallel run type-check",
     "build:all": "pnpm build:packages && pnpm --filter \"./services/*\" -r run build",
-    "test": "pnpm --filter gateway-service test --runInBand && pnpm --filter push-service test --runInBand && pnpm --filter @dns/runtime test --runInBand",
+    "test": "pnpm --filter gateway-service test --runInBand && pnpm --filter push-service test --runInBand && pnpm --filter @dns/runtime test --runInBand && pnpm test:cli",
     "test:e2e": "pnpm --filter gateway-service test:e2e --runInBand",
     "test:runtime": "pnpm build:all && node --test tests/system/runtime.test.mjs",
     "test:broker": "node --test packages/runtime/test/integration/broker.test.mjs",
@@ -20,7 +20,8 @@
     "test:integration": "pnpm --filter gateway-service test:integration && pnpm --filter webhook-service test:integration && pnpm --filter template-service test:integration",
     "test:live": "node --test tests/system/live.test.mjs",
     "build:packages": "pnpm --filter @dns/contracts build && pnpm --filter @dns/runtime build",
-    "check:boundaries": "node scripts/check-boundaries.mjs"
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "test:cli": "node --test tests/system/application-cli.test.mjs"
   },
   "lint-staged": {
     "*.ts": [

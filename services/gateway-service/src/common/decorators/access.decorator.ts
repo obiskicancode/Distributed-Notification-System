@@ -1,18 +1,28 @@
 import { applyDecorators, SetMetadata } from "@nestjs/common"
-import { ApiResponse, ApiSecurity } from "@nestjs/swagger"
-export const PROVISIONING_ONLY = "provisioningOnly"
+import { ApiHeader, ApiResponse, ApiSecurity } from "@nestjs/swagger"
+export const OPERATOR_ONLY = "operatorOnly"
 export const MANAGEMENT_ONLY = "managementOnly"
 
 /**
- * Restricts an operator route to a valid provisioning token.
+ * Restricts an operator route to a signed operator request.
  */
-export const ProvisioningOnly = () =>
+export const OperatorOnly = () =>
   applyDecorators(
-    SetMetadata(PROVISIONING_ONLY, true),
-    ApiSecurity("provisioning-token"),
+    SetMetadata(OPERATOR_ONLY, true),
+    ApiSecurity("operator-signature"),
+    ApiHeader({
+      name: "X-Operator-Timestamp",
+      required: true,
+      description: "Unix seconds within 60 seconds of the gateway clock",
+    }),
+    ApiHeader({
+      name: "X-Operator-Nonce",
+      required: true,
+      description: "Fresh UUID for each signed request",
+    }),
     ApiResponse({
       status: 401,
-      description: "Valid X-Provisioning-Token required",
+      description: "Valid signed operator request required",
     }),
   )
 /**
@@ -38,3 +48,6 @@ export const MANAGEMENT_WRITES = "managementWrites"
  * Requires a management key for non-read methods on an application route.
  */
 export const ManagementWrites = () => SetMetadata(MANAGEMENT_WRITES, true)
+
+export const ACTIVATION_ONLY = "activationOnly"
+export const ActivationOnly = () => SetMetadata(ACTIVATION_ONLY, true)

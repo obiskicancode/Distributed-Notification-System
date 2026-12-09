@@ -41,6 +41,7 @@ describe("Application API", () => {
   let app: NestFastifyApplication
   const records = new Map<string, any>()
   const store = {
+    audit_security: jest.fn(() => Promise.resolve()),
     authenticate: jest.fn((key: unknown) => {
       if (key !== "key-a" && key !== "key-b")
         return Promise.reject(

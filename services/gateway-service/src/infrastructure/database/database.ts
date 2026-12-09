@@ -32,7 +32,7 @@ export class Database {
       for (const migration of management_migrations)
         await c.query(migration.sql)
       await c.query(
-        "INSERT INTO notification_schema_migrations (version) VALUES (2), (3), (4) ON CONFLICT DO NOTHING",
+        "INSERT INTO notification_schema_migrations (version) VALUES (2), (3), (4), (5) ON CONFLICT DO NOTHING",
       )
       await c.query("COMMIT")
     } catch (error) {

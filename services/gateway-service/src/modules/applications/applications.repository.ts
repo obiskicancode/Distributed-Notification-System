@@ -40,7 +40,7 @@ export class ApplicationsRepository {
    */
   async list_applications() {
     const { rows } = await this.database.pool.query<Row>(
-      "SELECT id,name,enabled,rate_limit,created_at FROM applications ORDER BY created_at",
+      "SELECT id,name,enabled,activation_required,rate_limit,created_at FROM applications ORDER BY created_at",
     )
     return rows
   }
@@ -75,7 +75,7 @@ export class ApplicationsRepository {
    */
   async application_details(id: string) {
     const { rows } = await this.database.pool.query<Row>(
-      "SELECT id,name,enabled,rate_limit,created_at FROM applications WHERE id=$1",
+      "SELECT id,name,enabled,activation_required,rate_limit,created_at FROM applications WHERE id=$1",
       [id],
     )
     if (!rows.length) throw new StoreError(404, "Application not found")
@@ -83,6 +83,7 @@ export class ApplicationsRepository {
       id: rows[0].id,
       name: rows[0].name,
       enabled: Boolean(rows[0].enabled),
+      activation_required: rows[0].activation_required,
       rate_limit: rows[0].rate_limit,
       created_at: rows[0].created_at,
     }
@@ -94,7 +95,7 @@ export class ApplicationsRepository {
   async application_page(limit = 25, offset = 0) {
     pagination(limit, offset)
     const { rows } = await this.database.pool.query<Row>(
-      "SELECT id,name,enabled,rate_limit,created_at FROM applications ORDER BY created_at DESC,id DESC LIMIT $1 OFFSET $2",
+      "SELECT id,name,enabled,activation_required,rate_limit,created_at FROM applications ORDER BY created_at DESC,id DESC LIMIT $1 OFFSET $2",
       [limit, offset],
     )
     const { rows: count } = await this.database.pool.query<Row>(
@@ -105,6 +106,7 @@ export class ApplicationsRepository {
         id: row.id,
         name: row.name,
         enabled: Boolean(row.enabled),
+        activation_required: row.activation_required,
         rate_limit: row.rate_limit,
         created_at: row.created_at,
       })),

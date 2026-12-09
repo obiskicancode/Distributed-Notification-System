@@ -265,6 +265,16 @@
         "types": "./dist-cjs/shutdown.d.ts",
         "default": "./dist-cjs/shutdown.js"
       }
+    },
+    "./http/credential-proof": {
+      "import": {
+        "types": "./dist/http/credential-proof.d.ts",
+        "default": "./dist/http/credential-proof.js"
+      },
+      "require": {
+        "types": "./dist-cjs/http/credential-proof.d.ts",
+        "default": "./dist-cjs/http/credential-proof.js"
+      }
     }
   },
   "typesVersions": {

@@ -1,3 +1,7 @@
+import {
+  operator_message,
+  sign_proof,
+} from "@dns/runtime/http/credential-proof"
 import { config } from "@dns/runtime/config"
 import { ProviderConfigurationsService } from "../src/modules/provider-configurations/provider-configurations.service"
 import { ApplicationsController } from "../src/modules/applications/applications.controller"
@@ -33,7 +37,38 @@ const a = randomUUID(),
   b = randomUUID(),
   foreignKey = randomUUID(),
   event = randomUUID()
-const token = "test-provisioning-token-with-more-than-32-characters"
+const operator = generateKeyPairSync("ed25519", {
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  publicKeyEncoding: { type: "spki", format: "pem" },
+})
+const client = generateKeyPairSync("ed25519", {
+  publicKeyEncoding: { type: "spki", format: "pem" },
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+})
+const encryption = generateKeyPairSync("x25519", {
+  publicKeyEncoding: { type: "spki", format: "pem" },
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+})
+const activationKeys = {
+  signing_public_key: client.publicKey,
+  encryption_public_key: encryption.publicKey,
+}
+function operatorHeaders(
+  method: string,
+  url: string,
+  body?: unknown,
+  timestamp = String(Math.floor(Date.now() / 1000)),
+  nonce = randomUUID(),
+) {
+  return {
+    "x-operator-timestamp": timestamp,
+    "x-operator-nonce": nonce,
+    "x-operator-signature": sign_proof(
+      operator_message(method, url, timestamp, nonce, body),
+      operator.privateKey,
+    ),
+  }
+}
 describe("HTTP application management", () => {
   let app: NestFastifyApplication
   const secretConfigs = new Map<string, Record<string, unknown>>()
@@ -56,11 +91,31 @@ describe("HTTP application management", () => {
         })
       return Promise.reject(new StoreError(401, "Invalid key"))
     }),
+    claim_operator_nonce: jest.fn(() => Promise.resolve(true)),
+    audit_security: jest.fn(() => Promise.resolve()),
+    issue_activation: jest.fn(() =>
+      Promise.resolve({ activation_token: "single-use-token" }),
+    ),
+    revoke_activation: jest.fn(() => Promise.resolve()),
+    activate_application: jest.fn(() =>
+      Promise.resolve({ encrypted_key: { ciphertext: "encrypted" } }),
+    ),
+    rotate_key: jest.fn(() =>
+      Promise.resolve({
+        key_id: randomUUID(),
+        api_key: "replacement",
+        role: "delivery",
+      }),
+    ),
+    revoke_all_keys: jest.fn(() => Promise.resolve()),
+    audit_page: jest.fn(() =>
+      Promise.resolve({ items: [], pagination: { total: 0 } }),
+    ),
     register_application: jest.fn((name: string, rate_limit = 100) => {
       calls.register(name, rate_limit)
       return Promise.resolve({
         application: { id: a, name, rate_limit },
-        key: { key_id: randomUUID(), api_key: "manage-a", role: "management" },
+        activation: { activation_token: "single-use-token" },
       })
     }),
     application_details: jest.fn((id: string) =>
@@ -136,7 +191,7 @@ describe("HTTP application management", () => {
     set: jest.fn(() => Promise.resolve()),
   }
   beforeAll(async () => {
-    config.PROVISIONING_TOKEN = token
+    config.OPERATOR_PUBLIC_KEY = operator.publicKey
     const module = await Test.createTestingModule({
       controllers: [
         SwaggerController,
@@ -188,7 +243,7 @@ describe("HTTP application management", () => {
       headers: key ? { "x-api-key": key } : {},
       ...(body === undefined ? {} : { payload: body }),
     })
-  it("requires the provisioning token for registration and supports HTTP bootstrap", async () => {
+  it("requires signed operator registration and returns an activation grant", async () => {
     expect(
       (await request("POST", "/applications", undefined, { name: "Orders" }))
         .statusCode,
@@ -200,17 +255,103 @@ describe("HTTP application management", () => {
     const result = await app.inject({
       method: "POST",
       url: "/api/v1/applications",
-      headers: { "x-provisioning-token": token },
-      payload: { name: "Orders" },
+      headers: operatorHeaders("POST", "/api/v1/applications", {
+        name: "Orders",
+        ...activationKeys,
+      }),
+      payload: { name: "Orders", ...activationKeys },
     })
     expect(result.statusCode).toBe(201)
-    expect(result.json().data.key).toMatchObject({
-      api_key: "manage-a",
-      role: "management",
-    })
+    expect(result.json().data.activation.activation_token).toBe(
+      "single-use-token",
+    )
+    expect(result.json().data.key).toBeUndefined()
     expect((await request("GET", "/applications", "manage-a")).statusCode).toBe(
       401,
     )
+  })
+  it("rejects stolen bearer tokens, stale proofs, tampering and replayed operator nonces", async () => {
+    const url = "/api/v1/applications",
+      body = { name: "Orders", ...activationKeys }
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url,
+          headers: { "x-provisioning-token": "old-token" },
+          payload: body,
+        })
+      ).statusCode,
+    ).toBe(401)
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url,
+          headers: operatorHeaders("POST", url, body, "1000000000"),
+          payload: body,
+        })
+      ).statusCode,
+    ).toBe(401)
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url,
+          headers: operatorHeaders("POST", url, body),
+          payload: { ...body, rate_limit: 999 },
+        })
+      ).statusCode,
+    ).toBe(401)
+    store.claim_operator_nonce.mockResolvedValueOnce(false)
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url,
+          headers: operatorHeaders("POST", url, body),
+          payload: body,
+        })
+      ).statusCode,
+    ).toBe(401)
+  })
+  it("exposes activation, key rotation and audit routes with appropriate authorization", async () => {
+    const url = `/applications/${a}/activate`
+    const payload = {
+      activation_token: `act_${randomUUID()}.${"a".repeat(43)}`,
+      signature: "a".repeat(86),
+    }
+    expect((await request("POST", url, undefined, payload)).statusCode).toBe(
+      201,
+    )
+    expect(
+      (
+        await request(
+          "POST",
+          `/applications/me/keys/${foreignKey}/rotate`,
+          "delivery-a",
+          {},
+        )
+      ).statusCode,
+    ).toBe(403)
+    expect(
+      (
+        await request(
+          "POST",
+          `/applications/me/keys/${foreignKey}/rotate`,
+          "manage-a",
+          {},
+        )
+      ).statusCode,
+    ).toBe(201)
+    expect(
+      (await request("GET", "/applications/me/audit-events", "delivery-a"))
+        .statusCode,
+    ).toBe(403)
+    expect(
+      (await request("GET", "/applications/me/audit-events", "manage-a"))
+        .statusCode,
+    ).toBe(200)
   })
   it("allows public documentation health without weakening application authentication", async () => {
     const authenticated = store.authenticate.mock.calls.length
@@ -414,16 +555,20 @@ describe("HTTP application management", () => {
   it("offers operator recovery without a CLI and documents the endpoints", async () => {
     const recovered = await app.inject({
       method: "POST",
-      url: `/api/v1/applications/${a}/keys`,
-      headers: { "x-provisioning-token": token },
-      payload: { role: "management" },
+      url: `/api/v1/applications/${a}/activations`,
+      headers: operatorHeaders(
+        "POST",
+        `/api/v1/applications/${a}/activations`,
+        activationKeys,
+      ),
+      payload: activationKeys,
     })
     expect(recovered.statusCode).toBe(201)
     const script = await app.inject({
       method: "GET",
       url: "/docs/swagger-ui-init.js",
     })
-    expect(script.body).toContain("X-Provisioning-Token")
+    expect(script.body).toContain("X-Operator-Signature")
     expect(script.body).toContain(
       "/api/v1/applications/me/configurations/email",
     )

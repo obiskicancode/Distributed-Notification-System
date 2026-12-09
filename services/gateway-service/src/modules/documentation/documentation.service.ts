@@ -42,7 +42,7 @@ export class SwaggerGateway {
     const swaggerConfig = new DocumentBuilder()
       .setTitle("DNS Unified API Documentation")
       .setDescription(
-        "Register applications using X-Provisioning-Token, then use their management key for HTTP setup. Delivery keys cannot manage credentials or keys. Application backends authenticate with X-API-Key and supply destinations. Templates and provider credentials are application-scoped. Delivery is asynchronous; signed webhooks and status queries report provider acceptance. /health and /docs are public. Internal worker endpoints are excluded.",
+        "Operators sign registration requests; applications redeem a single-use, proof-bound activation to receive an encrypted management key. Delivery keys cannot manage credentials or keys. Application backends authenticate with X-API-Key and supply destinations. Templates and provider credentials are application-scoped. Delivery is asynchronous; signed webhooks and status queries report provider acceptance. /health and /docs are public. Internal worker endpoints are excluded.",
       )
       .setVersion("2.0.0")
       .addApiKey(
@@ -58,11 +58,11 @@ export class SwaggerGateway {
         {
           type: "apiKey",
           in: "header",
-          name: "X-Provisioning-Token",
+          name: "X-Operator-Signature",
           description:
-            "Operator token for application registration and recovery",
+            "Ed25519 operator signature; also supply X-Operator-Timestamp and X-Operator-Nonce headers",
         },
-        "provisioning-token",
+        "operator-signature",
       )
       .addTag(
         "Notifications",

@@ -1,14 +1,26 @@
-import { config } from "@dns/runtime/config"
+import { readFile } from "node:fs/promises"
+import {
+  activation_context,
+  activation_message,
+  decrypt_key,
+  operator_message,
+  sign_proof,
+} from "@dns/runtime/http/credential-proof"
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { randomUUID, randomBytes } from "node:crypto"
+import { generateKeyPairSync, randomUUID, randomBytes } from "node:crypto"
 import { webhook_signature } from "@dns/runtime/http/webhook"
-const gateway = config.NOTIFICATION_API_URL.replace(/\/$/, "")
+const gateway = process.env.TEST_NOTIFICATION_API_URL?.replace(/\/$/, "")
 const enabled = process.env.RUN_LIVE_INTEGRATION === "true"
 test(
   "two applications send through their own SMTP settings and receive retried signed webhooks",
   { skip: !enabled, timeout: 120000 },
   async () => {
+    assert.ok(gateway, "Set TEST_NOTIFICATION_API_URL for the live test")
+    assert.ok(
+      process.env.TEST_OPERATOR_PRIVATE_KEY_FILE,
+      "Set TEST_OPERATOR_PRIVATE_KEY_FILE for the live test",
+    )
     const url = new URL(process.env.NOTIFICATION_SERVICE_DB)
     url.hostname = "127.0.0.1"
     url.port = process.env.POSTGRES_PORT ?? url.port
@@ -41,21 +53,73 @@ test(
     const run_id = randomUUID()
     try {
       for (const label of ["A", "B"]) {
+        const pair = type =>
+          generateKeyPairSync(type, {
+            privateKeyEncoding: { type: "pkcs8", format: "pem" },
+            publicKeyEncoding: { type: "spki", format: "pem" },
+          })
+        const signing = pair("ed25519"),
+          encryption = pair("x25519")
+        const body = {
+          name: `live-integration-${label}`,
+          rate_limit: 1000,
+          signing_public_key: signing.publicKey,
+          encryption_public_key: encryption.publicKey,
+        }
+        const timestamp = String(Math.floor(Date.now() / 1000)),
+          nonce = randomUUID()
         const registration = await fetch(`${gateway}/api/v1/applications`, {
           method: "POST",
           headers: {
-            "X-Provisioning-Token": process.env.PROVISIONING_TOKEN,
             "Content-Type": "application/json",
+            "X-Operator-Timestamp": timestamp,
+            "X-Operator-Nonce": nonce,
+            "X-Operator-Signature": sign_proof(
+              operator_message(
+                "POST",
+                "/api/v1/applications",
+                timestamp,
+                nonce,
+                body,
+              ),
+              await readFile(
+                process.env.TEST_OPERATOR_PRIVATE_KEY_FILE,
+                "utf8",
+              ),
+            ),
           },
-          body: JSON.stringify({
-            name: `live-integration-${label}`,
-            rate_limit: 1000,
-          }),
+          body: JSON.stringify(body),
         })
         const registrationBody = await registration.json()
         assert.equal(registration.status, 201, JSON.stringify(registrationBody))
-        const { application: app, key: management } = registrationBody.data
+        const { application: app, activation: grant } = registrationBody.data
         apps.push(app.id)
+        const activationResponse = await fetch(
+          `${gateway}/api/v1/applications/${app.id}/activate`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              activation_token: grant.activation_token,
+              signature: sign_proof(
+                activation_message(
+                  app.id,
+                  grant.activation_id,
+                  grant.activation_token,
+                  grant.challenge,
+                ),
+                signing.privateKey,
+              ),
+            }),
+          },
+        )
+        assert.equal(activationResponse.status, 201)
+        const activated = (await activationResponse.json()).data
+        const management = decrypt_key(
+          activated.encrypted_key,
+          encryption.privateKey,
+          activation_context(app.id, grant.activation_id),
+        )
         management_keys.push(management.api_key)
         const issued = await api(
           management.api_key,
@@ -270,6 +334,14 @@ test(
         )
         await database.query(
           "DELETE FROM application_configurations WHERE application_id=$1",
+          [app],
+        )
+        await database.query(
+          "DELETE FROM application_activations WHERE application_id=$1",
+          [app],
+        )
+        await database.query(
+          "DELETE FROM credential_audit_events WHERE application_id=$1",
           [app],
         )
         await database.query("DELETE FROM applications WHERE id=$1", [app])

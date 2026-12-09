@@ -4,6 +4,7 @@
 export const sensitive_fields = [
   "password",
   "token",
+  "signature",
   "authorization",
   "cookie",
   "access_token",

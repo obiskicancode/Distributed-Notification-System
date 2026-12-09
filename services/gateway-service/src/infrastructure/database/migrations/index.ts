@@ -71,16 +71,39 @@ export const migrations = [
     created_at TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     updated_at TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     FOREIGN KEY (application_id) REFERENCES applications(id))`,
+  `CREATE TABLE IF NOT EXISTS application_activations (
+    id UUID PRIMARY KEY, application_id UUID NOT NULL REFERENCES applications(id),
+    secret_hash CHAR(64) NOT NULL, challenge VARCHAR(43) NOT NULL,
+    signing_public_key TEXT NOT NULL, encryption_public_key TEXT NOT NULL,
+    expires_at TIMESTAMPTZ(3) NOT NULL, consumed_at TIMESTAMPTZ(3), revoked_at TIMESTAMPTZ(3),
+    created_at TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3))`,
+  `CREATE INDEX IF NOT EXISTS application_activations_lookup ON application_activations(application_id)`,
+
+  `CREATE TABLE IF NOT EXISTS credential_audit_events (
+    id UUID PRIMARY KEY, application_id UUID, event VARCHAR(60) NOT NULL,
+    actor_type VARCHAR(16) NOT NULL, actor_id VARCHAR(128), subject_id UUID,
+    request_id VARCHAR(128), ip VARCHAR(64), metadata JSONB NOT NULL DEFAULT '{}',
+    created_at TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3))`,
+  `CREATE INDEX IF NOT EXISTS credential_audit_lookup ON credential_audit_events(application_id,created_at DESC,id DESC)`,
+
+  `CREATE TABLE IF NOT EXISTS operator_request_nonces (nonce UUID PRIMARY KEY, expires_at TIMESTAMPTZ NOT NULL)`,
+
+  `CREATE INDEX IF NOT EXISTS operator_nonce_expiry ON operator_request_nonces(expires_at)`,
+
   `CREATE INDEX IF NOT EXISTS application_keys_lookup ON application_keys (application_id)`,
+
   `CREATE INDEX IF NOT EXISTS application_configurations_lookup ON application_configurations (application_id, kind, active)`,
+
   `CREATE INDEX IF NOT EXISTS notifications_lookup ON notifications (status, updated_at)`,
   `CREATE INDEX IF NOT EXISTS notification_outbox_lookup ON notification_outbox (published_at, lease_until)`,
   `CREATE INDEX IF NOT EXISTS webhook_deliveries_lookup ON webhook_deliveries (notification_id)`,
   `CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$
     BEGIN NEW.updated_at = clock_timestamp(); RETURN NEW; END;
     $$ LANGUAGE plpgsql`,
+
   `CREATE OR REPLACE TRIGGER notifications_updated_at BEFORE UPDATE ON notifications
     FOR EACH ROW EXECUTE FUNCTION set_updated_at()`,
+
   `CREATE OR REPLACE TRIGGER webhook_deliveries_updated_at BEFORE UPDATE ON webhook_deliveries
     FOR EACH ROW EXECUTE FUNCTION set_updated_at()`,
 ]
@@ -89,6 +112,26 @@ export const migrations = [
  * Additive column migrations applied only when the column is absent.
  */
 export const management_migrations = [
+  {
+    table: "applications",
+    column: "activation_required",
+    sql: "ALTER TABLE applications ADD COLUMN IF NOT EXISTS activation_required BOOLEAN NOT NULL DEFAULT FALSE",
+  },
+  {
+    table: "application_keys",
+    column: "expires_at",
+    sql: "ALTER TABLE application_keys ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ(3)",
+  },
+  {
+    table: "application_keys",
+    column: "last_used_at",
+    sql: "ALTER TABLE application_keys ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ(3)",
+  },
+  {
+    table: "application_keys",
+    column: "replaced_by",
+    sql: "ALTER TABLE application_keys ADD COLUMN IF NOT EXISTS replaced_by UUID",
+  },
   {
     table: "application_keys",
     column: "role",

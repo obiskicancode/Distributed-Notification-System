@@ -33,6 +33,7 @@ export interface Row {
   generation: number
   notification_id: string
   total: number
+  activation_required: boolean
   enabled: boolean
   active: boolean
   revoked_at: Date | null

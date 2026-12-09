@@ -1,91 +1,108 @@
 import {
   Controller,
   Body,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
+  Req,
 } from "@nestjs/common"
-import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger"
+import { ApiTags, ApiOperation } from "@nestjs/swagger"
 import { ApplicationsService } from "./applications.service"
-
-import { ProvisioningOnly } from "../../common/decorators/access.decorator"
+import {
+  OperatorOnly,
+  ActivationOnly,
+} from "../../common/decorators/access.decorator"
 import {
   RegisterApplicationDto,
   OperatorUpdateApplicationDto,
+  ActivationPublicKeysDto,
+  ActivateApplicationDto,
 } from "./dto/application.dto"
-
 import { PaginationDto } from "../../common/dto/pagination.dto"
+import type { OperatorRequest } from "../../common/guards/application.guard"
 
-const applicationEnvelope = {
-  type: "object" as const,
-  properties: {
-    success: { type: "boolean" },
-    data: {
-      type: "object",
-      properties: {
-        id: { type: "string", format: "uuid" },
-        name: { type: "string" },
-        enabled: { type: "boolean" },
-        rate_limit: { type: "integer" },
-      },
-    },
-  },
-}
-
-const keySchema = {
-  type: "object" as const,
-  properties: {
-    key_id: { type: "string", format: "uuid" },
-    api_key: {
-      type: "string",
-      description: "Returned only once; store securely",
-    },
-    role: { type: "string", enum: ["management", "delivery"] },
-  },
-}
 @ApiTags("Applications")
-@ApiResponse({ status: 400, description: "Invalid request" })
-@ApiResponse({ status: 429, description: "Rate limit exceeded" })
 @Controller("applications")
 export class ProvisioningController {
   constructor(private readonly store: ApplicationsService) {}
-
   @Post()
-  @ProvisioningOnly()
+  @OperatorOnly()
   @ApiOperation({
-    summary: "Register an application",
+    summary: "Operator: register a pending application",
     description:
-      "Use the operator's provisioning token. Atomically creates the application and its initial management key. Save the returned API key; it cannot be retrieved later.",
+      "Bind client Ed25519 and X25519 public keys. Returns a single-use activation token, not an API key.",
   })
-  @ApiResponse({
-    status: 201,
-    description: "Application and initial management key created",
-    schema: {
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        data: {
-          type: "object",
-          properties: {
-            application: applicationEnvelope.properties.data,
-            key: keySchema,
-          },
-        },
-      },
-    },
-  })
-  async register(@Body() body: RegisterApplicationDto) {
+  async register(
+    @Body() body: RegisterApplicationDto,
+    @Req() request: OperatorRequest,
+  ) {
     return {
       success: true,
-      data: await this.store.register_application(body.name, body.rate_limit),
+      data: await this.store.register_application(
+        body.name,
+        body.rate_limit,
+        body,
+        request.operator,
+      ),
     }
   }
-
+  @Post(":application_id/activate")
+  @ActivationOnly()
+  @ApiOperation({
+    summary: "Redeem an activation with client proof",
+    description:
+      "The issued management key is encrypted to the pre-registered X25519 public key. The activation token expires and can succeed only once.",
+  })
+  async activate(
+    @Param("application_id", new ParseUUIDPipe()) id: string,
+    @Body() body: ActivateApplicationDto,
+    @Req() request: OperatorRequest,
+  ) {
+    return {
+      success: true,
+      data: await this.store.activate_application(
+        id,
+        body.activation_token,
+        body.signature,
+        { request_id: request.id, ip: request.ip },
+      ),
+    }
+  }
+  @Post(":application_id/activations")
+  @OperatorOnly()
+  @ApiOperation({
+    summary: "Operator: reissue activation or recover management access",
+    description:
+      "Revokes outstanding unused activations for this application. No plaintext management key is returned.",
+  })
+  async issue(
+    @Param("application_id", new ParseUUIDPipe()) id: string,
+    @Body() body: ActivationPublicKeysDto,
+    @Req() request: OperatorRequest,
+  ) {
+    return {
+      success: true,
+      data: await this.store.issue_activation(id, body, request.operator),
+    }
+  }
+  @Delete(":application_id/activations/:activation_id")
+  @OperatorOnly()
+  @HttpCode(204)
+  @ApiOperation({ summary: "Operator: revoke an unused activation" })
+  async revoke(
+    @Param("application_id", new ParseUUIDPipe()) id: string,
+    @Param("activation_id", new ParseUUIDPipe()) activation_id: string,
+    @Req() request: OperatorRequest,
+  ) {
+    await this.store.revoke_activation(id, activation_id, request.operator)
+  }
   @Get()
-  @ProvisioningOnly()
+  @OperatorOnly()
   @ApiOperation({ summary: "Operator: list applications" })
   async list(@Query() query: PaginationDto) {
     return {
@@ -93,22 +110,15 @@ export class ProvisioningController {
       data: await this.store.application_page(query.limit, query.offset),
     }
   }
-
   @Get(":application_id")
-  @ProvisioningOnly()
-  @ApiOperation({
-    summary:
-      "Operator: inspect an application, including disabled applications",
-  })
+  @OperatorOnly()
+  @ApiOperation({ summary: "Operator: inspect application" })
   async get(@Param("application_id", new ParseUUIDPipe()) id: string) {
     return { success: true, data: await this.store.application_details(id) }
   }
-
   @Patch(":application_id")
-  @ProvisioningOnly()
-  @ApiOperation({
-    summary: "Operator: update application name, quota or enablement",
-  })
+  @OperatorOnly()
+  @ApiOperation({ summary: "Operator: update quota or enablement" })
   async update(
     @Param("application_id", new ParseUUIDPipe()) id: string,
     @Body() body: OperatorUpdateApplicationDto,

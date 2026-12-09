@@ -1,1 +1,1 @@
-export const DOCUMENTATION_CACHE_KEY = "swagger:merged-spec:v4"
+export const DOCUMENTATION_CACHE_KEY = "swagger:merged-spec:v5"
