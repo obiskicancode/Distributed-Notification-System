@@ -29,11 +29,11 @@ Use disposable infrastructure for integration checks. Unit/HTTP tests mock deliv
 The optional fixture overlay starts an SMTP sink and a webhook receiver that deliberately fails each event's first attempt. It uses synthetic destinations and never contacts a real delivery provider.
 
 ```sh
-docker compose --env-file .env -f infra/compose/development.yml -f infra/compose/test.yml up -d integration-fixture gateway-service webhook-service
+docker compose --env-file .env -f dev.compose.yml -f test.compose.yml up -d integration-fixture gateway-service webhook-service
 RUN_LIVE_INTEGRATION=true pnpm test:live
-docker compose --env-file .env -f infra/compose/development.yml -f infra/compose/test.yml stop integration-fixture
-docker compose --env-file .env -f infra/compose/development.yml -f infra/compose/test.yml rm -f integration-fixture
-docker compose --env-file .env -f infra/compose/development.yml up -d gateway-service webhook-service
+docker compose --env-file .env -f dev.compose.yml -f test.compose.yml stop integration-fixture
+docker compose --env-file .env -f dev.compose.yml -f test.compose.yml rm -f integration-fixture
+docker compose --env-file .env -f dev.compose.yml up -d gateway-service webhook-service
 ```
 
 The check uses only HTTP endpoints for registration, key creation, provider/webhook configuration and template setup. It creates two temporary applications, verifies their independent SMTP settings and template ownership, tests idempotency/status isolation, verifies webhook signatures and retries, and removes its application records. The final Compose command restores the default private-webhook restriction.

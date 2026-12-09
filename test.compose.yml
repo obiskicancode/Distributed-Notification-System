@@ -10,7 +10,7 @@ services:
     image: node:22-alpine
     command: ["node", "/fixtures/delivery-fixture.mjs"]
     volumes:
-      - ../../tests/fixtures/delivery-fixture.mjs:/fixtures/delivery-fixture.mjs:ro
+      - ./tests/fixtures/delivery-fixture.mjs:/fixtures/delivery-fixture.mjs:ro
     ports:
       - "127.0.0.1:3010:3010"
     networks:

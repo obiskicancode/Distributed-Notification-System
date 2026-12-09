@@ -40,93 +40,93 @@ help:
 # Docker management (production)
 # ----------------------------
 build:
-	docker compose --env-file .env -f infra/compose/development.yml build
+	docker compose --env-file .env -f dev.compose.yml build
 
 # Build single services
 build-gateway-service:
-	docker compose --env-file .env -f infra/compose/development.yml build gateway-service
+	docker compose --env-file .env -f dev.compose.yml build gateway-service
 
 build-email-service:
-	docker compose --env-file .env -f infra/compose/development.yml build email-service
+	docker compose --env-file .env -f dev.compose.yml build email-service
 
 build-template-service:
-	docker compose --env-file .env -f infra/compose/development.yml build template-service
+	docker compose --env-file .env -f dev.compose.yml build template-service
 
 build-webhook-service:
-	docker compose --env-file .env -f infra/compose/development.yml build webhook-service
+	docker compose --env-file .env -f dev.compose.yml build webhook-service
 
 build-push-service:
-	docker compose --env-file .env -f infra/compose/development.yml build push-service
+	docker compose --env-file .env -f dev.compose.yml build push-service
 
 up:
-	docker compose --env-file .env -f infra/compose/development.yml up -d
+	docker compose --env-file .env -f dev.compose.yml up -d
 
 up-build:
-	docker compose --env-file .env -f infra/compose/development.yml up -d --build
+	docker compose --env-file .env -f dev.compose.yml up -d --build
 
 down:
-	docker compose --env-file .env -f infra/compose/development.yml down
+	docker compose --env-file .env -f dev.compose.yml down
 
 restart:
-	docker compose --env-file .env -f infra/compose/development.yml restart
+	docker compose --env-file .env -f dev.compose.yml restart
 
 logs:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f
+	docker compose --env-file .env -f dev.compose.yml logs -f
 
 logs-gateway:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f gateway-service
+	docker compose --env-file .env -f dev.compose.yml logs -f gateway-service
 
 logs-email:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f email-service
+	docker compose --env-file .env -f dev.compose.yml logs -f email-service
 
 logs-template:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f template-service
+	docker compose --env-file .env -f dev.compose.yml logs -f template-service
 
 logs-webhook:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f webhook-service
+	docker compose --env-file .env -f dev.compose.yml logs -f webhook-service
 
 logs-push:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f push-service
+	docker compose --env-file .env -f dev.compose.yml logs -f push-service
 
 logs-rabbitmq:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f rabbitmq
+	docker compose --env-file .env -f dev.compose.yml logs -f rabbitmq
 
 logs-postgres:
-	docker compose --env-file .env -f infra/compose/development.yml logs -f postgres
+	docker compose --env-file .env -f dev.compose.yml logs -f postgres
 
 clean:
-	docker compose --env-file .env -f infra/compose/development.yml down -v
+	docker compose --env-file .env -f dev.compose.yml down -v
 	docker system prune -f
 
 ps:
-	docker compose --env-file .env -f infra/compose/development.yml ps
+	docker compose --env-file .env -f dev.compose.yml ps
 
 # ----------------------------
 # Single service shells
 # ----------------------------
 shell-gateway:
-	docker compose --env-file .env -f infra/compose/development.yml exec gateway-service sh
+	docker compose --env-file .env -f dev.compose.yml exec gateway-service sh
 
 shell-email:
-	docker compose --env-file .env -f infra/compose/development.yml exec email-service sh
+	docker compose --env-file .env -f dev.compose.yml exec email-service sh
 
 shell-template:
-	docker compose --env-file .env -f infra/compose/development.yml exec template-service sh
+	docker compose --env-file .env -f dev.compose.yml exec template-service sh
 
 shell-webhook:
-	docker compose --env-file .env -f infra/compose/development.yml exec webhook-service sh
+	docker compose --env-file .env -f dev.compose.yml exec webhook-service sh
 
 shell-push:
-	docker compose --env-file .env -f infra/compose/development.yml exec push-service sh
+	docker compose --env-file .env -f dev.compose.yml exec push-service sh
 
 shell-postgres:
-	docker compose --env-file .env -f infra/compose/development.yml exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+	docker compose --env-file .env -f dev.compose.yml exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 # ----------------------------
 # Infrastructure services (for local development)
 # ----------------------------
 infra:
-	docker compose --env-file .env -f infra/compose/development.yml up -d postgres rabbitmq redis consul
+	docker compose --env-file .env -f dev.compose.yml up -d postgres rabbitmq redis consul
 	@echo "Infrastructure services started. Access:"
 	@echo "  PostgreSQL:    localhost (port configured by POSTGRES_PORT in .env)"
 	@echo "  RabbitMQ: localhost:5672 (Management: http://localhost:15672)"
@@ -137,24 +137,24 @@ infra:
 # Rebuild specific service
 # ----------------------------
 rebuild-gateway:
-	docker compose --env-file .env -f infra/compose/development.yml build --no-cache gateway-service
-	docker compose --env-file .env -f infra/compose/development.yml up -d gateway-service
+	docker compose --env-file .env -f dev.compose.yml build --no-cache gateway-service
+	docker compose --env-file .env -f dev.compose.yml up -d gateway-service
 
 rebuild-email:
-	docker compose --env-file .env -f infra/compose/development.yml build --no-cache email-service
-	docker compose --env-file .env -f infra/compose/development.yml up -d email-service
+	docker compose --env-file .env -f dev.compose.yml build --no-cache email-service
+	docker compose --env-file .env -f dev.compose.yml up -d email-service
 
 rebuild-template:
-	docker compose --env-file .env -f infra/compose/development.yml build --no-cache template-service
-	docker compose --env-file .env -f infra/compose/development.yml up -d template-service
+	docker compose --env-file .env -f dev.compose.yml build --no-cache template-service
+	docker compose --env-file .env -f dev.compose.yml up -d template-service
 
 rebuild-webhook:
-	docker compose --env-file .env -f infra/compose/development.yml build --no-cache webhook-service
-	docker compose --env-file .env -f infra/compose/development.yml up -d webhook-service
+	docker compose --env-file .env -f dev.compose.yml build --no-cache webhook-service
+	docker compose --env-file .env -f dev.compose.yml up -d webhook-service
 
 rebuild-push:
-	docker compose --env-file .env -f infra/compose/development.yml build --no-cache push-service
-	docker compose --env-file .env -f infra/compose/development.yml up -d push-service
+	docker compose --env-file .env -f dev.compose.yml build --no-cache push-service
+	docker compose --env-file .env -f dev.compose.yml up -d push-service
 
 # ----------------------------
 # Health check

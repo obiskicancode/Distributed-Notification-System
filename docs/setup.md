@@ -7,18 +7,18 @@ Copy `.env.example` to `.env`. Replace the worker secret, RabbitMQ password and 
 For a fresh database volume, start PostgreSQL and create the template database before starting the application:
 
 ```sh
-docker compose --env-file .env -f infra/compose/development.yml up -d --wait postgres
-docker compose --env-file .env -f infra/compose/development.yml exec postgres sh -c 'createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" template_service'
+docker compose --env-file .env -f dev.compose.yml up -d --wait postgres
+docker compose --env-file .env -f dev.compose.yml exec postgres sh -c 'createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" template_service'
 make up-build
 ```
 
 Run `createdb` only when `template_service` does not already exist. If you change the database name in `TEMPLATE_SERVICE_DB`, use that name instead.
 
-`infra/compose/development.yml` runs the gateway, template service, email/push workers, webhook worker, PostgreSQL, Redis, RabbitMQ and Consul. Application containers use Docker service hosts. Infrastructure and worker HTTP ports bind to localhost; expose only the gateway through HTTPS when deploying. For local processes, use localhost connection hosts and `SERVICE_DISCOVERY_USE_LOCALHOST=true`. External backends do not need CORS; `ALLOWED_ORIGINS` is optional.
+`dev.compose.yml` runs the gateway, template service, email/push workers, webhook worker, PostgreSQL, Redis, RabbitMQ and Consul. Application containers use Docker service hosts. Infrastructure and worker HTTP ports bind to localhost; expose only the gateway through HTTPS when deploying. For local processes, use localhost connection hosts and `SERVICE_DISCOVERY_USE_LOCALHOST=true`. External backends do not need CORS; `ALLOWED_ORIGINS` is optional.
 
 On a fresh volume, the PostgreSQL image creates the database named by `POSTGRES_DB` (`notification_service` by default). Create `template_service` manually using the command above; there is no database initialization script. The gateway applies versioned, restart-safe notification schema DDL under an advisory lock. The template service runs TypeORM migrations; automatic schema synchronization is disabled. Local PostgreSQL uses `postgres:17-alpine`, stores data in the new `postgres-data` volume, and listens on localhost port 5432 by default. Set `POSTGRES_PORT` in `.env` to use another host port; container URLs still use port 5432. `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` configure initialization; keep both database URLs consistent with these credentials.
 
-This migration starts with empty PostgreSQL databases. Existing MySQL data and volumes are not converted or deleted. Stop the old stack with `docker compose --env-file .env -f infra/compose/development.yml down --remove-orphans` and start the new stack with `make up-build`. Do not use `down -v` if you need to retain database volumes. The image applies `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` only when initializing a fresh volume; changing them later does not update existing databases or credentials. Production requires separately provisioned PostgreSQL databases and `postgresql://` URLs in `.env.production`.
+This migration starts with empty PostgreSQL databases. Existing MySQL data and volumes are not converted or deleted. Stop the old stack with `docker compose --env-file .env -f dev.compose.yml down --remove-orphans` and start the new stack with `make up-build`. Do not use `down -v` if you need to retain database volumes. The image applies `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` only when initializing a fresh volume; changing them later does not update existing databases or credentials. Production requires separately provisioned PostgreSQL databases and `postgresql://` URLs in `.env.production`.
 
 When upgrading from the old development system, stop old workers and discard or archive legacy email/push queue contents before starting the new workers. Version 1 messages referencing local users are incompatible and are rejected to dead-letter queues. Start Compose with `--remove-orphans` to remove the retired user container. Legacy user/template tables are not used by version 2; new application templates live in `application_templates`.
 

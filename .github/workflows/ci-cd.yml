@@ -155,7 +155,7 @@ jobs:
             echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
 
             # Build and restart using the relocated production manifest
-            docker compose -f infra/compose/production.yml up -d --build
+            docker compose -f compose.yml up -d --build
 
             # Clean up old images
             docker image prune -f

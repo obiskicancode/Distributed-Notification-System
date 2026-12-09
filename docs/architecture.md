@@ -18,8 +18,9 @@ services/
 packages/
   contracts/src/          # shared types and wire contracts; no runtime dependencies
   runtime/src/            # config, discovery, HTTP, logging, messaging, service clients
-infra/
-  compose/                # development.yml, production.yml, test.yml
+compose.yml               # production services
+dev.compose.yml           # development services and infrastructure
+test.compose.yml          # live integration test overlay
 tests/
   system/                 # scenarios exercising multiple services
   fixtures/               # local synthetic SMTP/webhook receiver

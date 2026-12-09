@@ -26,7 +26,7 @@ services:
       - "127.0.0.1:5672:5672" # AMQP
       - "127.0.0.1:15672:15672" # Dashboard
     env_file:
-      - ../../.env
+      - ./.env
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
@@ -67,7 +67,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     env_file:
-      - ../../.env
+      - ./.env
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -81,7 +81,7 @@ services:
 
   gateway-service:
     build:
-      context: ../..
+      context: .
       dockerfile: services/gateway-service/Dockerfile
     container_name: dns-gateway
     environment:
@@ -92,7 +92,7 @@ services:
     ports:
       - "3000:3000"
     env_file:
-      - ../../.env
+      - ./.env
     depends_on:
       postgres:
         condition: service_healthy
@@ -108,7 +108,7 @@ services:
 
   email-service:
     build:
-      context: ../..
+      context: .
       dockerfile: services/email-service/Dockerfile
     container_name: dns-email-service
     environment:
@@ -118,7 +118,7 @@ services:
     ports:
       - "127.0.0.1:3001:3001"
     env_file:
-      - ../../.env
+      - ./.env
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -130,7 +130,7 @@ services:
 
   template-service:
     build:
-      context: ../..
+      context: .
       dockerfile: services/template-service/Dockerfile
     container_name: dns-template-service
     environment:
@@ -140,7 +140,7 @@ services:
     ports:
       - "127.0.0.1:3002:3002"
     env_file:
-      - ../../.env
+      - ./.env
     depends_on:
       postgres:
         condition: service_healthy
@@ -152,7 +152,7 @@ services:
 
   push-service:
     build:
-      context: ../..
+      context: .
       dockerfile: services/push-service/Dockerfile
     container_name: dns-push-service
     environment:
@@ -162,7 +162,7 @@ services:
     ports:
       - "127.0.0.1:3003:3003"
     env_file:
-      - ../../.env
+      - ./.env
     depends_on:
       postgres:
         condition: service_healthy
@@ -176,7 +176,7 @@ services:
 
   webhook-service:
     build:
-      context: ../..
+      context: .
       dockerfile: services/webhook-service/Dockerfile
     container_name: dns-webhook-service
     environment:
@@ -184,7 +184,7 @@ services:
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
     env_file:
-      - ../../.env
+      - ./.env
     ports:
       - "127.0.0.1:3005:3005"
     depends_on:

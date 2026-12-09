@@ -20,4 +20,4 @@ Open [Swagger UI](http://localhost:3000/docs). Register an application with the 
 - [Deployment](docs/deployment.md): Compose paths, images and persistent data.
 - [Testing](docs/testing.md): unit, HTTP, database and system checks.
 
-Services live in `services/`; shared contracts and technical utilities live in `packages/`; Compose and database initialization live in `infra/`. Make commands continue to work from the repository root.
+Services live in `services/`; shared contracts and technical utilities live in `packages/`; Compose files live at the repository root. See [development setup](docs/setup.md) for database creation. Make commands continue to work from the repository root.
