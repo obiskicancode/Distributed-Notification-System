@@ -13,6 +13,5 @@ export const TemplateDataSource = new DataSource({
   synchronize: false,
   entities: [Template],
   migrations: [ApplicationTemplates1760000000000],
-  migrationsRun: true,
   subscribers: [],
 })

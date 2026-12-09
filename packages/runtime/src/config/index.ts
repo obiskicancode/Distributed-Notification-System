@@ -30,9 +30,11 @@ export function create_config(env: NodeJS.ProcessEnv) {
 
     NOTIFICATION_SERVICE_DB: env.NOTIFICATION_SERVICE_DB,
     TEMPLATE_SERVICE_DB: env.TEMPLATE_SERVICE_DB,
+    MIGRATE_ON_STARTUP: env.MIGRATE_ON_STARTUP !== "false",
 
     REDIS_HOST: env.REDIS_HOST!,
     REDIS_PORT: Number(env.REDIS_PORT ?? 6379),
+    REDIS_PASSWORD: env.REDIS_PASSWORD || undefined,
     CONSUL_HOST: env.CONSUL_HOST!,
     CONSUL_PORT: Number(env.CONSUL_PORT ?? 8500),
 

@@ -60,4 +60,17 @@ const start = async () => {
   }
 }
 
-void start()
+async function migrate() {
+  try {
+    await db_init(true)
+  } finally {
+    await db_destroy()
+  }
+}
+
+if (process.argv[2] === "migrate")
+  void migrate().catch(error => {
+    logger.error(error, "Template database migration failed")
+    process.exitCode = 1
+  })
+else void start()

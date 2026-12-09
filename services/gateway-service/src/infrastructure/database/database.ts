@@ -21,7 +21,6 @@ export class Database {
 
   /** Applies restart-safe schema changes atomically under an advisory lock. */
   async initialize(): Promise<void> {
-    encryption_key()
     const c = await this.pool.connect()
     try {
       await c.query("BEGIN")
@@ -67,7 +66,8 @@ export class Database {
     }
   }
   async onModuleInit() {
-    await this.initialize()
+    encryption_key()
+    if (config.MIGRATE_ON_STARTUP) await this.initialize()
   }
   async onApplicationShutdown() {
     await this.close()

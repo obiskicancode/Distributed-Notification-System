@@ -13,6 +13,7 @@ import { createClient } from "redis"
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   readonly client: ReturnType<typeof createClient> = createClient({
     socket: { host: config.REDIS_HOST, port: config.REDIS_PORT },
+    password: config.REDIS_PASSWORD,
   })
 
   async onModuleInit() {
