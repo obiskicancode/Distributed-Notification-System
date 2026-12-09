@@ -10,11 +10,13 @@ Copy `.env.example` to `.env` and configure the secrets and credentials describe
 make up-build
 ```
 
-Open [Swagger UI](http://localhost:3003/docs). Register an application with the operator provisioning token, then use its management key to configure SMTP/Firebase, templates, webhooks and delivery keys. Setup is entirely available through HTTP.
+Open [Swagger UI](http://localhost:3003/docs). Register an application with a signed operator request, redeem its single-use activation with client key proof, then use the decrypted management key to configure SMTP/Firebase, templates, webhooks and delivery keys. See [API onboarding](docs/api.md) for key generation and recovery. Setup is entirely available through HTTP.
 
 ## Documentation
 
 - [Setup](docs/setup.md): environment, local development and migrations.
+- [Operator CLI guide](docs/operator-guide.md): administrator keys, application onboarding and recovery.
+- [Application-owner CLI guide](docs/application-guide.md): activation, API keys, rotation and revocation.
 - [API and integration](docs/api.md): registration, management endpoints, templates, sending and webhooks.
 - [Architecture and folder structure](docs/architecture.md): ownership, imports and reliability.
 - [Deployment](docs/deployment.md): Compose paths, images and persistent data.
