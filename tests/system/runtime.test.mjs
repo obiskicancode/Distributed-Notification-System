@@ -3,7 +3,7 @@ import { test, after } from "node:test"
 Object.assign(process.env, {
   NODE_ENV: "test",
   INTERNAL_SERVICE_SECRET: "runtime-worker-secret",
-  TEMPLATE_SERVICE_DB: "mysql://test:test@127.0.0.1:3306/template_test",
+  TEMPLATE_SERVICE_DB: "postgresql://test:test@127.0.0.1:5432/template_test",
 })
 const { default: templates } = await import(
   "../../services/template-service/dist/app.js"

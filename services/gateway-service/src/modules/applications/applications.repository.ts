@@ -28,8 +28,8 @@ export class ApplicationsRepository {
     )
       throw new StoreError(400, "Invalid application name or rate limit")
     const application = { id: randomUUID(), name, rate_limit }
-    await this.database.pool.execute(
-      "INSERT INTO applications (id,name,rate_limit) VALUES (?,?,?)",
+    await this.database.pool.query(
+      "INSERT INTO applications (id,name,rate_limit) VALUES ($1,$2,$3)",
       [application.id, name, rate_limit],
     )
     return application
@@ -39,7 +39,7 @@ export class ApplicationsRepository {
    * Lists all applications ordered by creation time.
    */
   async list_applications() {
-    const [rows] = await this.database.pool.query<Row[]>(
+    const { rows } = await this.database.pool.query<Row>(
       "SELECT id,name,enabled,rate_limit,created_at FROM applications ORDER BY created_at",
     )
     return rows
@@ -51,8 +51,8 @@ export class ApplicationsRepository {
    * @throws {StoreError} When the application is missing or disabled.
    */
   async application(id: string): Promise<Application> {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT id,name,rate_limit FROM applications WHERE id=? AND enabled=TRUE",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT id,name,rate_limit FROM applications WHERE id=$1 AND enabled=TRUE",
       [id],
     )
     if (!rows.length)
@@ -64,8 +64,8 @@ export class ApplicationsRepository {
    * Enables or disables an application.
    */
   async set_enabled(id: string, enabled: boolean) {
-    await this.database.pool.execute(
-      "UPDATE applications SET enabled=? WHERE id=?",
+    await this.database.pool.query(
+      "UPDATE applications SET enabled=$1 WHERE id=$2",
       [enabled, id],
     )
   }
@@ -74,8 +74,8 @@ export class ApplicationsRepository {
    * Loads application details, including disabled applications.
    */
   async application_details(id: string) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT id,name,enabled,rate_limit,created_at FROM applications WHERE id=?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT id,name,enabled,rate_limit,created_at FROM applications WHERE id=$1",
       [id],
     )
     if (!rows.length) throw new StoreError(404, "Application not found")
@@ -93,12 +93,12 @@ export class ApplicationsRepository {
    */
   async application_page(limit = 25, offset = 0) {
     pagination(limit, offset)
-    const [rows] = await this.database.pool.query<Row[]>(
-      "SELECT id,name,enabled,rate_limit,created_at FROM applications ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT id,name,enabled,rate_limit,created_at FROM applications ORDER BY created_at DESC,id DESC LIMIT $1 OFFSET $2",
       [limit, offset],
     )
-    const [count] = await this.database.pool.query<Row[]>(
-      "SELECT COUNT(*) AS total FROM applications",
+    const { rows: count } = await this.database.pool.query<Row>(
+      "SELECT COUNT(*)::integer AS total FROM applications",
     )
     return {
       items: rows.map(row => ({
@@ -132,8 +132,8 @@ export class ApplicationsRepository {
     )
       throw new StoreError(400, "Invalid application rate limit")
     await this.application_details(id)
-    await this.database.pool.execute(
-      "UPDATE applications SET name=COALESCE(?,name),rate_limit=COALESCE(?,rate_limit),enabled=COALESCE(?,enabled) WHERE id=?",
+    await this.database.pool.query(
+      "UPDATE applications SET name=COALESCE($1,name),rate_limit=COALESCE($2,rate_limit),enabled=COALESCE($3,enabled) WHERE id=$4",
       [
         changes.name ?? null,
         changes.rate_limit ?? null,

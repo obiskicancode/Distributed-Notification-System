@@ -1,88 +1,66 @@
-import { createPool, type Pool, type PoolConnection } from "mysql2/promise"
+import { config } from "@dns/runtime/config"
+import { Pool, type PoolClient } from "pg"
 import { encryption_key } from "../../common/security/crypto"
 import { management_migrations, migrations } from "./migrations"
-import type { Row } from "./row"
 
 export class Database {
   private connection?: Pool
 
-  /**
-   * Lazily creates the shared MySQL connection pool.
-   */
+  /** Lazily creates the shared PostgreSQL connection pool. */
   get pool(): Pool {
     if (!this.connection) {
-      if (!process.env.NOTIFICATION_SERVICE_DB)
+      if (!config.NOTIFICATION_SERVICE_DB)
         throw new Error("NOTIFICATION_SERVICE_DB is required")
-      this.connection = createPool({
-        uri: process.env.NOTIFICATION_SERVICE_DB,
-        connectionLimit: 10,
-        timezone: "Z",
+      this.connection = new Pool({
+        connectionString: config.NOTIFICATION_SERVICE_DB,
+        max: 10,
+        options: "-c timezone=UTC",
       })
     }
     return this.connection
   }
 
-  /**
-   * Applies the schema and additive migrations under an advisory lock.
-   */
+  /** Applies restart-safe schema changes atomically under an advisory lock. */
   async initialize(): Promise<void> {
     encryption_key()
-    const c = await this.pool.getConnection()
+    const c = await this.pool.connect()
     try {
-      const [lock] = await c.query<Row[]>(
-        "SELECT GET_LOCK('notification_schema_v2', 30) AS acquired",
-      )
-      if (!lock[0].acquired)
-        throw new Error("Could not lock notification schema migration")
+      await c.query("BEGIN")
+      await c.query("SET LOCAL lock_timeout = '30s'")
+      await c.query("SELECT pg_advisory_xact_lock(1760000000)")
       for (const sql of migrations) await c.query(sql)
-      for (const migration of management_migrations) {
-        const [columns] = await c.execute<Row[]>(
-          "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?",
-          [migration.table, migration.column],
-        )
-        if (!columns.length) await c.query(migration.sql)
-      }
+      for (const migration of management_migrations)
+        await c.query(migration.sql)
       await c.query(
-        "INSERT IGNORE INTO notification_schema_migrations (version) VALUES (3)",
+        "INSERT INTO notification_schema_migrations (version) VALUES (2), (3), (4) ON CONFLICT DO NOTHING",
       )
-      await c.query(
-        "INSERT IGNORE INTO notification_schema_migrations (version) VALUES (2)",
-      )
+      await c.query("COMMIT")
+    } catch (error) {
+      await c.query("ROLLBACK")
+      throw error
     } finally {
-      await c.query("SELECT RELEASE_LOCK('notification_schema_v2')")
       c.release()
     }
   }
 
-  /**
-   * Closes the connection pool if it was opened.
-   */
+  /** Closes the connection pool if it was opened. */
   async close() {
     if (this.connection) await this.connection.end()
   }
 
-  /**
-   * Runs a callback in a read-committed transaction, retrying deadlocks and
-   * lock wait timeouts up to three times.
-   *
-   * @param fn - Work to execute with the transaction connection.
-   */
-  async transaction<T>(fn: (c: PoolConnection) => Promise<T>): Promise<T> {
+  /** Runs read-committed work, retrying deadlocks and serialization failures. */
+  async transaction<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
-      const c = await this.pool.getConnection()
+      const c = await this.pool.connect()
       try {
-        await c.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
-        await c.beginTransaction()
+        await c.query("BEGIN ISOLATION LEVEL READ COMMITTED")
         const result = await fn(c)
-        await c.commit()
+        await c.query("COMMIT")
         return result
       } catch (error) {
-        await c.rollback()
+        await c.query("ROLLBACK")
         const code = (error as { code?: string }).code
-        if (
-          attempt >= 3 ||
-          !["ER_LOCK_DEADLOCK", "ER_LOCK_WAIT_TIMEOUT"].includes(code ?? "")
-        )
+        if (attempt >= 3 || !["40P01", "40001", "55P03"].includes(code ?? ""))
           throw error
       } finally {
         c.release()

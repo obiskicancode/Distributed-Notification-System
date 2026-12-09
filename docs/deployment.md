@@ -2,7 +2,7 @@
 
 Run commands from the repository root. Development uses `make up-build` (`infra/compose/development.yml`); it starts the application and local infrastructure. Moving Compose files does not change its project name, service names or named volumes. Do not use `make clean` to upgrade: it removes volumes.
 
-The production manifest is `infra/compose/production.yml`. It expects a pre-existing external Docker network named `backend` and external MySQL, Redis and RabbitMQ configured in root `.env.production`; it starts Consul and the five application services. Review the host bindings and put the gateway behind HTTPS; restrict infrastructure and worker access.
+The production manifest is `infra/compose/production.yml`. It expects a pre-existing external Docker network named `backend` and external PostgreSQL, Redis and RabbitMQ configured in root `.env.production`; it starts Consul and the five application services. Review the host bindings and put the gateway behind HTTPS; restrict infrastructure and worker access.
 
 ```sh
 docker compose -f infra/compose/production.yml build

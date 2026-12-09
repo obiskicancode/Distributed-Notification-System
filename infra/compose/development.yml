@@ -60,20 +60,18 @@ services:
       - dns-network
     restart: unless-stopped
 
-  # MySQL: Database
-  mysql:
-    image: mysql:8.0
-    container_name: dns-mysql
+  # PostgreSQL: Database
+  postgres:
+    image: postgres:17-alpine
+    container_name: dns-postgres
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     env_file:
       - ../../.env
-    command: --default-authentication-plugin=mysql_native_password
     volumes:
-      - mysql-data:/var/lib/mysql
-      - ../mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
       timeout: 10s
       retries: 10
@@ -96,7 +94,7 @@ services:
     env_file:
       - ../../.env
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -144,7 +142,7 @@ services:
     env_file:
       - ../../.env
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       consul:
         condition: service_healthy
@@ -166,7 +164,7 @@ services:
     env_file:
       - ../../.env
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -203,6 +201,6 @@ networks:
     driver: bridge
 
 volumes:
-  mysql-data:
+  postgres-data:
   rabbitmq-data:
   redis-data:

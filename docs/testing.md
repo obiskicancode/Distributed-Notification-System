@@ -13,7 +13,7 @@ pnpm test:runtime
 pnpm test:integration
 ```
 
-Database integration tests require a dedicated empty test database and `TEST_NOTIFICATION_SERVICE_DB`. They exercise real MySQL transactions, concurrent idempotency/outbox claims, API key revocation, encrypted tenant configuration, partial push retries and durable status recovery. They never connect to an SMTP or Firebase provider. The webhook integration check starts a temporary local HTTP receiver.
+Database integration tests require a dedicated empty test database and `TEST_NOTIFICATION_SERVICE_DB`. Set `TEST_TEMPLATE_SERVICE_DB` to also exercise template migrations and versioning (it may use the same dedicated test database). They exercise real PostgreSQL transactions, concurrent idempotency/outbox claims, API key revocation, encrypted tenant configuration, partial push retries and durable status recovery. They never connect to an SMTP or Firebase provider. The webhook integration check starts a temporary local HTTP receiver.
 
 Optional broker/Redis checks:
 
@@ -29,11 +29,11 @@ Use disposable infrastructure for integration checks. Unit/HTTP tests mock deliv
 The optional fixture overlay starts an SMTP sink and a webhook receiver that deliberately fails each event's first attempt. It uses synthetic destinations and never contacts a real delivery provider.
 
 ```sh
-docker compose -f infra/compose/development.yml -f infra/compose/test.yml up -d integration-fixture gateway-service webhook-service
+docker compose --env-file .env -f infra/compose/development.yml -f infra/compose/test.yml up -d integration-fixture gateway-service webhook-service
 RUN_LIVE_INTEGRATION=true pnpm test:live
-docker compose -f infra/compose/development.yml -f infra/compose/test.yml stop integration-fixture
-docker compose -f infra/compose/development.yml -f infra/compose/test.yml rm -f integration-fixture
-docker compose -f infra/compose/development.yml up -d gateway-service webhook-service
+docker compose --env-file .env -f infra/compose/development.yml -f infra/compose/test.yml stop integration-fixture
+docker compose --env-file .env -f infra/compose/development.yml -f infra/compose/test.yml rm -f integration-fixture
+docker compose --env-file .env -f infra/compose/development.yml up -d gateway-service webhook-service
 ```
 
 The check uses only HTTP endpoints for registration, key creation, provider/webhook configuration and template setup. It creates two temporary applications, verifies their independent SMTP settings and template ownership, tests idempotency/status isolation, verifies webhook signatures and retries, and removes its application records. The final Compose command restores the default private-webhook restriction.

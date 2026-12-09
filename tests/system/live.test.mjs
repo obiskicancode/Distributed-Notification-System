@@ -9,9 +9,12 @@ test(
   async () => {
     const url = new URL(process.env.NOTIFICATION_SERVICE_DB)
     url.hostname = "127.0.0.1"
+    url.port = process.env.POSTGRES_PORT ?? url.port
     process.env.NOTIFICATION_SERVICE_DB = url.toString()
-    const { createPool } = await import("mysql2/promise")
-    const database = createPool(process.env.NOTIFICATION_SERVICE_DB)
+    const { Pool } = await import("pg")
+    const database = new Pool({
+      connectionString: process.env.NOTIFICATION_SERVICE_DB,
+    })
     const apps = [],
       notification_ids = [],
       keys = [],
@@ -145,8 +148,8 @@ test(
         const hooks = events.webhooks.filter(hook =>
           notification_ids.includes(JSON.parse(hook.body).data.notification_id),
         )
-        const [deliveries] = await database.execute(
-          "SELECT status FROM webhook_deliveries WHERE application_id IN (?, ?)",
+        const { rows: deliveries } = await database.query(
+          "SELECT status FROM webhook_deliveries WHERE application_id IN ($1, $2)",
           apps,
         )
         if (
@@ -226,51 +229,51 @@ test(
         false,
       )
     } finally {
-      const mysql = await import("mysql2/promise")
       const templateURL = new URL(process.env.TEMPLATE_SERVICE_DB)
       templateURL.hostname = "127.0.0.1"
-      const templateDB = await mysql.createConnection(templateURL.toString())
+      templateURL.port = process.env.POSTGRES_PORT ?? templateURL.port
+      const templateDB = new Pool({ connectionString: templateURL.toString() })
       try {
         for (const app of apps)
-          await templateDB.execute(
-            "DELETE FROM application_templates WHERE application_id=?",
+          await templateDB.query(
+            "DELETE FROM application_templates WHERE application_id=$1",
             [app],
           )
       } finally {
         await templateDB.end()
       }
       for (const app of apps) {
-        const [events] = await database.execute(
-          "SELECT id FROM webhook_deliveries WHERE application_id=?",
+        const { rows: events } = await database.query(
+          "SELECT id FROM webhook_deliveries WHERE application_id=$1",
           [app],
         )
         for (const event of events)
-          await database.execute(
-            "DELETE FROM notification_outbox WHERE JSON_UNQUOTE(JSON_EXTRACT(message,'$.event_id'))=?",
+          await database.query(
+            "DELETE FROM notification_outbox WHERE message->>'event_id'=$1",
             [event.id],
           )
-        await database.execute(
-          "DELETE FROM webhook_deliveries WHERE application_id=?",
+        await database.query(
+          "DELETE FROM webhook_deliveries WHERE application_id=$1",
           [app],
         )
         for (const id of notification_ids)
-          await database.execute(
-            "DELETE FROM notification_outbox WHERE JSON_UNQUOTE(JSON_EXTRACT(message,'$.notification_id'))=?",
+          await database.query(
+            "DELETE FROM notification_outbox WHERE message->>'notification_id'=$1",
             [id],
           )
-        await database.execute(
-          "DELETE FROM notifications WHERE application_id=?",
+        await database.query(
+          "DELETE FROM notifications WHERE application_id=$1",
           [app],
         )
-        await database.execute(
-          "DELETE FROM application_keys WHERE application_id=?",
+        await database.query(
+          "DELETE FROM application_keys WHERE application_id=$1",
           [app],
         )
-        await database.execute(
-          "DELETE FROM application_configurations WHERE application_id=?",
+        await database.query(
+          "DELETE FROM application_configurations WHERE application_id=$1",
           [app],
         )
-        await database.execute("DELETE FROM applications WHERE id=?", [app])
+        await database.query("DELETE FROM applications WHERE id=$1", [app])
       }
       await database.end()
     }

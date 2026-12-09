@@ -26,15 +26,15 @@ export class Template {
   @PrimaryGeneratedColumn("uuid")
   id: string
 
-  @Column({ type: "char", length: 36 })
+  @Column({ type: "uuid" })
   application_id: string
 
   @Column({ type: "varchar", length: 150 })
   name: string
 
   @Column({
-    type: "enum",
-    enum: TemplateType,
+    type: "varchar",
+    length: 5,
     default: TemplateType.EMAIL,
   })
   type: TemplateType
@@ -51,15 +51,15 @@ export class Template {
   @Column({ type: "varchar", nullable: true })
   action_url: string
 
-  @Column({ type: "json", nullable: true })
+  @Column({ type: "jsonb", nullable: true })
   metadata: Record<string, any>
 
   @Column({ type: "int", nullable: false, default: 1 })
   version: number
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: "timestamptz", precision: 6 })
   created_at: Date
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: "timestamptz", precision: 6 })
   updated_at: Date
 }

@@ -144,7 +144,7 @@ export const update_template_schema = {
   params: {
     type: "object",
     required: ["template_id"],
-    properties: { template_id: { type: "string" } },
+    properties: { template_id: { type: "string", format: "uuid" } },
   },
   body: {
     type: "object",
@@ -184,7 +184,7 @@ export const delete_template_schema = {
   params: {
     type: "object",
     required: ["template_id"],
-    properties: { template_id: { type: "string" } },
+    properties: { template_id: { type: "string", format: "uuid" } },
   },
   response: {
     200: {

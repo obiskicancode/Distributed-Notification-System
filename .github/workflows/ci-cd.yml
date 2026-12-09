@@ -16,20 +16,20 @@ jobs:
     name: Lint & Test
     runs-on: ubuntu-latest
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:17-alpine
         env:
-          MYSQL_ROOT_PASSWORD: integration-root-password
-          MYSQL_DATABASE: notification_test
-          MYSQL_USER: integration
-          MYSQL_PASSWORD: integration-password
+          POSTGRES_DB: notification_test
+          POSTGRES_USER: integration
+          POSTGRES_PASSWORD: integration-password
         ports:
-          - 3306:3306
+          - 5432:5432
         options: >-
-          --health-cmd="mysqladmin ping -h localhost"
+          --health-cmd="pg_isready -U integration -d notification_test"
           --health-interval=10s --health-timeout=5s --health-retries=10
     env:
-      TEST_NOTIFICATION_SERVICE_DB: mysql://integration:integration-password@127.0.0.1:3306/notification_test
+      TEST_TEMPLATE_SERVICE_DB: postgresql://integration:integration-password@127.0.0.1:5432/notification_test
+      TEST_NOTIFICATION_SERVICE_DB: postgresql://integration:integration-password@127.0.0.1:5432/notification_test
 
     steps:
       - name: Checkout code

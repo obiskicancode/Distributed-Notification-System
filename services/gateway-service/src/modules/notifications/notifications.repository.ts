@@ -37,8 +37,8 @@ export class NotificationsRepository {
     input: NotificationInput,
     fingerprint: string,
   ) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT * FROM notifications WHERE application_id=? AND channel=? AND request_id=?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT * FROM notifications WHERE application_id=$1 AND channel=$2 AND request_id=$3",
       [application_id, input.notification_type, input.request_id],
     )
     if (!rows.length) return undefined
@@ -76,8 +76,8 @@ export class NotificationsRepository {
           },
           application_id,
         )
-        await c.execute(
-          `INSERT INTO notifications (id,application_id,request_id,channel,payload_hash,delivery_id,provider_config_id,template_code,template_version,payload) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        await c.query(
+          `INSERT INTO notifications (id,application_id,request_id,channel,payload_hash,delivery_id,provider_config_id,template_code,template_version,payload) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
           [
             id,
             application_id,
@@ -99,7 +99,7 @@ export class NotificationsRepository {
         })
       })
     } catch (error) {
-      if ((error as { code?: string }).code !== "ER_DUP_ENTRY") throw error
+      if ((error as { code?: string }).code !== "23505") throw error
       return (await this.existing(application_id, input, fingerprint))!
     }
     return await this.get_notification(id, application_id)
@@ -109,8 +109,8 @@ export class NotificationsRepository {
    * Loads a notification scoped to its owning application.
    */
   async get_notification(id: string, application_id: string) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT * FROM notifications WHERE id=? AND application_id=?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT * FROM notifications WHERE id=$1 AND application_id=$2",
       [id, application_id],
     )
     if (!rows.length) throw new StoreError(404, "Notification not found")
@@ -128,8 +128,8 @@ export class NotificationsRepository {
     { state: "done" | "busy" } | { state: "claimed"; task: DeliveryTask }
   > {
     return this.database.transaction(async c => {
-      const [rows] = await c.execute<Row[]>(
-        "SELECT * FROM notifications WHERE id=? AND delivery_id=? AND channel=? FOR UPDATE",
+      const { rows } = await c.query<Row>(
+        "SELECT * FROM notifications WHERE id=$1 AND delivery_id=$2 AND channel=$3 FOR UPDATE",
         [
           message.notification_id,
           message.delivery_id,
@@ -142,8 +142,8 @@ export class NotificationsRepository {
       if (row.lease_until && new Date(row.lease_until).getTime() > Date.now())
         return { state: "busy" as const }
       const attempt_id = randomUUID()
-      await c.execute(
-        "UPDATE notifications SET status='processing', attempts=attempts+1, attempt_id=?, lease_until=DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 120 SECOND) WHERE id=?",
+      await c.query(
+        "UPDATE notifications SET status='processing', attempts=attempts+1, attempt_id=$1, lease_until=(CURRENT_TIMESTAMP(3) + INTERVAL '120 seconds') WHERE id=$2",
         [attempt_id, row.id],
       )
       return {
@@ -176,8 +176,8 @@ export class NotificationsRepository {
     result: DeliveryResult,
   ): Promise<{ retry: boolean }> {
     return this.database.transaction(async c => {
-      const [rows] = await c.execute<Row[]>(
-        "SELECT * FROM notifications WHERE id=? AND delivery_id=? FOR UPDATE",
+      const { rows } = await c.query<Row>(
+        "SELECT * FROM notifications WHERE id=$1 AND delivery_id=$2 FOR UPDATE",
         [id, result.delivery_id],
       )
       if (!rows.length) throw new StoreError(404, "Notification not found")
@@ -212,8 +212,8 @@ export class NotificationsRepository {
             : "failed"
           : "sent"
       if (row.channel === "push") payload.recipient.push_tokens = remaining
-      await c.execute(
-        "UPDATE notifications SET status=?,accepted=?,payload=?,lease_until=NULL,error=? WHERE id=?",
+      await c.query(
+        "UPDATE notifications SET status=$1,accepted=$2,payload=$3,lease_until=NULL,error=$4 WHERE id=$5",
         [
           status,
           accepted,
@@ -223,8 +223,8 @@ export class NotificationsRepository {
         ],
       )
       if (!retry) {
-        const [updated] = await c.execute<Row[]>(
-          "SELECT * FROM notifications WHERE id=?",
+        const { rows: updated } = await c.query<Row>(
+          "SELECT * FROM notifications WHERE id=$1",
           [row.id],
         )
         await this.webhooks.create_for_notification(c, record(updated[0]))
@@ -246,20 +246,20 @@ export class NotificationsRepository {
   ) {
     pagination(limit, offset)
     const where =
-      "application_id=?" +
-      (status ? " AND status=?" : "") +
-      (channel ? " AND channel=?" : "")
+      "application_id=$1" +
+      (status ? " AND status=$2" : "") +
+      (channel ? ` AND channel=$${status ? 3 : 2}` : "")
     const params: unknown[] = [
       application_id,
       ...(status ? [status] : []),
       ...(channel ? [channel] : []),
     ]
-    const [rows] = await this.database.pool.query<Row[]>(
-      `SELECT * FROM notifications WHERE ${where} ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?`,
+    const { rows } = await this.database.pool.query<Row>(
+      `SELECT * FROM notifications WHERE ${where} ORDER BY created_at DESC,id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     )
-    const [count] = await this.database.pool.query<Row[]>(
-      `SELECT COUNT(*) AS total FROM notifications WHERE ${where}`,
+    const { rows: count } = await this.database.pool.query<Row>(
+      `SELECT COUNT(*)::integer AS total FROM notifications WHERE ${where}`,
       params,
     )
     return {

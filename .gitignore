@@ -42,8 +42,9 @@ coverage/
 
 user-service-php
 
-# MySQL data
+# Database data
 mysql-data/
+postgres-data/
 
 # Logs
 logs/

@@ -1,7 +1,6 @@
 import type { KeyRole, NotificationRecord, WebhookEvent } from "@dns/contracts"
-import type { RowDataPacket } from "mysql2/promise"
 
-export interface Row extends RowDataPacket {
+export interface Row {
   id: string
   application_id: string
   name: string
@@ -34,7 +33,7 @@ export interface Row extends RowDataPacket {
   generation: number
   notification_id: string
   total: number
-  enabled: number
-  active: number
+  enabled: boolean
+  active: boolean
   revoked_at: Date | null
 }

@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common"
-import { Database } from "../../infrastructure/database/database"
-import type { Row } from "../../infrastructure/database/row"
-import { json } from "../../infrastructure/database/records"
-import type { PoolConnection } from "mysql2/promise"
 import { randomUUID } from "node:crypto"
+import type { PoolClient } from "pg"
+import { Database } from "../../infrastructure/database/database"
+import { json } from "../../infrastructure/database/records"
+import type { Row } from "../../infrastructure/database/row"
 @Injectable()
 export class OutboxRepository {
   constructor(private readonly database: Database) {}
@@ -11,9 +11,9 @@ export class OutboxRepository {
   /**
    * Inserts a message into the transactional outbox.
    */
-  async insert(c: PoolConnection, kind: string, message: unknown) {
-    await c.execute(
-      "INSERT INTO notification_outbox (id,kind,message) VALUES (?,?,?)",
+  async insert(c: PoolClient, kind: string, message: unknown) {
+    await c.query(
+      "INSERT INTO notification_outbox (id,kind,message) VALUES ($1,$2,$3)",
       [randomUUID(), kind, JSON.stringify(message)],
     )
   }
@@ -23,13 +23,13 @@ export class OutboxRepository {
    */
   async claim_outbox() {
     return this.database.transaction(async c => {
-      const [rows] = await c.query<Row[]>(
-        "SELECT id,kind,message FROM notification_outbox WHERE published_at IS NULL AND (lease_until IS NULL OR lease_until<UTC_TIMESTAMP(3)) ORDER BY created_at LIMIT 20 FOR UPDATE SKIP LOCKED",
+      const { rows } = await c.query<Row>(
+        "SELECT id,kind,message FROM notification_outbox WHERE published_at IS NULL AND (lease_until IS NULL OR lease_until<CURRENT_TIMESTAMP(3)) ORDER BY created_at LIMIT 20 FOR UPDATE SKIP LOCKED",
       )
       const token = randomUUID()
       for (const row of rows)
-        await c.execute(
-          "UPDATE notification_outbox SET lease_token=?,lease_until=DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 60 SECOND) WHERE id=?",
+        await c.query(
+          "UPDATE notification_outbox SET lease_token=$1,lease_until=(CURRENT_TIMESTAMP(3) + INTERVAL '60 seconds') WHERE id=$2",
           [token, row.id],
         )
       return rows.map(row => ({
@@ -45,8 +45,8 @@ export class OutboxRepository {
    * Marks a leased outbox message as published.
    */
   async mark_published(id: string, token: string) {
-    await this.database.pool.execute(
-      "UPDATE notification_outbox SET published_at=UTC_TIMESTAMP(3),lease_until=NULL WHERE id=? AND lease_token=?",
+    await this.database.pool.query(
+      "UPDATE notification_outbox SET published_at=CURRENT_TIMESTAMP(3),lease_until=NULL WHERE id=$1 AND lease_token=$2",
       [id, token],
     )
   }
@@ -55,8 +55,8 @@ export class OutboxRepository {
    * Releases an outbox lease so the message can be retried.
    */
   async release_outbox(id: string, token: string) {
-    await this.database.pool.execute(
-      "UPDATE notification_outbox SET lease_until=NULL WHERE id=? AND lease_token=?",
+    await this.database.pool.query(
+      "UPDATE notification_outbox SET lease_until=NULL WHERE id=$1 AND lease_token=$2",
       [id, token],
     )
   }

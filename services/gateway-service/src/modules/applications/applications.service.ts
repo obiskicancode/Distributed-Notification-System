@@ -26,8 +26,8 @@ export class ApplicationsService {
       throw new StoreError(400, "Invalid application name or rate limit")
     return this.database.transaction(async c => {
       const application = { id: randomUUID(), name, rate_limit }
-      await c.execute(
-        "INSERT INTO applications (id,name,rate_limit) VALUES (?,?,?)",
+      await c.query(
+        "INSERT INTO applications (id,name,rate_limit) VALUES ($1,$2,$3)",
         [application.id, name, rate_limit],
       )
       const key = await this.keys.insert_key(c, application.id, "management")

@@ -1,6 +1,6 @@
 import type { NotificationRecord, WebhookEvent } from "@dns/contracts"
 import { Injectable } from "@nestjs/common"
-import type { PoolConnection } from "mysql2/promise"
+import type { PoolClient } from "pg"
 import { randomUUID } from "node:crypto"
 import { StoreError } from "../../common/errors/store-error"
 import { Database } from "../../infrastructure/database/database"
@@ -21,12 +21,12 @@ export class WebhooksRepository {
    */
   async webhook_page(application_id: string, limit = 25, offset = 0) {
     pagination(limit, offset)
-    const [rows] = await this.database.pool.query<Row[]>(
-      "SELECT id,notification_id,config_id,status,attempts,error,generation,created_at,updated_at FROM webhook_deliveries WHERE application_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT id,notification_id,config_id,status,attempts,error,generation,created_at,updated_at FROM webhook_deliveries WHERE application_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3",
       [application_id, limit, offset],
     )
-    const [count] = await this.database.pool.execute<Row[]>(
-      "SELECT COUNT(*) AS total FROM webhook_deliveries WHERE application_id=?",
+    const { rows: count } = await this.database.pool.query<Row>(
+      "SELECT COUNT(*)::integer AS total FROM webhook_deliveries WHERE application_id=$1",
       [application_id],
     )
     return {
@@ -49,8 +49,8 @@ export class WebhooksRepository {
    * Loads a webhook delivery together with its signed event payload.
    */
   async webhook_details(application_id: string, id: string) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT id,notification_id,config_id,status,attempts,error,generation,event,created_at,updated_at FROM webhook_deliveries WHERE application_id=? AND id=?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT id,notification_id,config_id,status,attempts,error,generation,event,created_at,updated_at FROM webhook_deliveries WHERE application_id=$1 AND id=$2",
       [application_id, id],
     )
     if (!rows.length) throw new StoreError(404, "Webhook delivery not found")
@@ -74,8 +74,8 @@ export class WebhooksRepository {
    */
   async retry_webhook(application_id: string, id: string) {
     return this.database.transaction(async c => {
-      const [rows] = await c.execute<Row[]>(
-        "SELECT generation,status FROM webhook_deliveries WHERE id=? AND application_id=? FOR UPDATE",
+      const { rows } = await c.query<Row>(
+        "SELECT generation,status FROM webhook_deliveries WHERE id=$1 AND application_id=$2 FOR UPDATE",
         [id, application_id],
       )
       if (!rows.length) throw new StoreError(404, "Webhook delivery not found")
@@ -85,8 +85,8 @@ export class WebhooksRepository {
           "Only failed webhook deliveries can be retried",
         )
       const generation = rows[0].generation + 1
-      await c.execute(
-        "UPDATE webhook_deliveries SET status='pending',attempts=0,error=NULL,generation=? WHERE id=? AND application_id=?",
+      await c.query(
+        "UPDATE webhook_deliveries SET status='pending',attempts=0,error=NULL,generation=$1 WHERE id=$2 AND application_id=$3",
         [generation, id, application_id],
       )
       await this.outbox.insert(c, "webhook", {
@@ -102,8 +102,8 @@ export class WebhooksRepository {
    * Loads the worker-facing view of a webhook delivery.
    */
   async webhook(id: string) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT * FROM webhook_deliveries WHERE id=?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT * FROM webhook_deliveries WHERE id=$1",
       [id],
     )
     if (!rows.length) throw new StoreError(404, "Webhook event not found")
@@ -128,17 +128,17 @@ export class WebhooksRepository {
     error?: string,
     generation = 1,
   ) {
-    await this.database.pool.execute(
-      "UPDATE webhook_deliveries SET attempts=GREATEST(attempts,?),status=IF(?,'sent',IF(? >= 8,'failed','pending')),error=? WHERE id=? AND generation=? AND status='pending'",
+    await this.database.pool.query(
+      "UPDATE webhook_deliveries SET attempts=GREATEST(attempts,$1),status=CASE WHEN $2::boolean THEN 'sent' WHEN $3::integer >= 8 THEN 'failed' ELSE 'pending' END,error=$4 WHERE id=$5 AND generation=$6 AND status='pending'",
       [attempt, success, attempt, error?.slice(0, 500) ?? null, id, generation],
     )
   }
   async create_for_notification(
-    c: PoolConnection,
+    c: PoolClient,
     notification: NotificationRecord,
   ) {
-    const [configs] = await c.execute<Row[]>(
-      "SELECT id FROM application_configurations WHERE application_id=? AND kind='webhook' AND active=TRUE",
+    const { rows: configs } = await c.query<Row>(
+      "SELECT id FROM application_configurations WHERE application_id=$1 AND kind='webhook' AND active=TRUE",
       [notification.application_id],
     )
     if (configs.length) {
@@ -149,8 +149,8 @@ export class WebhooksRepository {
         created_at: new Date().toISOString(),
         data: notification,
       }
-      await c.execute(
-        "INSERT INTO webhook_deliveries (id,application_id,notification_id,config_id,event) VALUES (?,?,?,?,?)",
+      await c.query(
+        "INSERT INTO webhook_deliveries (id,application_id,notification_id,config_id,event) VALUES ($1,$2,$3,$4,$5)",
         [
           event_id,
           notification.application_id,

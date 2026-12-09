@@ -5,16 +5,17 @@ import { test } from "node:test"
 import { randomUUID, randomBytes } from "node:crypto"
 import { create_test_store } from "../support/persistence.mjs"
 const { payload_hash } = require("../../src/common/security/crypto.ts")
+const { config } = require("@dns/runtime/config")
 const enabled = Boolean(process.env.TEST_NOTIFICATION_SERVICE_DB)
 
 test(
   "durable application isolation, credentials, idempotency, outbox and partial retries",
   { skip: !enabled },
   async () => {
-    process.env.NOTIFICATION_SERVICE_DB =
-      process.env.TEST_NOTIFICATION_SERVICE_DB
-    process.env.APPLICATION_ENCRYPTION_KEY = randomBytes(32).toString("base64")
+    config.NOTIFICATION_SERVICE_DB = process.env.TEST_NOTIFICATION_SERVICE_DB
+    config.APPLICATION_ENCRYPTION_KEY = randomBytes(32).toString("base64")
     const store = create_test_store()
+    await store.initialize()
     await store.initialize()
     const apps = [],
       notifications = [],
@@ -44,8 +45,8 @@ test(
         store.configuration(configB.config_id, a.id, "email"),
         e => e.status === 404,
       )
-      const [cipher] = await store.pool.execute(
-        "SELECT ciphertext FROM application_configurations WHERE id=?",
+      const { rows: cipher } = await store.pool.query(
+        "SELECT ciphertext FROM application_configurations WHERE id=$1",
         [configA.config_id],
       )
       assert.ok(!cipher[0].ciphertext.includes("private-A"))
@@ -105,9 +106,9 @@ test(
       const item = all.find(
         row => row.message.notification_id === results[0].notification_id,
       )
-      await store.mark_published(item.id, "incorrect-lease")
-      const [unpublished] = await store.pool.execute(
-        "SELECT published_at FROM notification_outbox WHERE id=?",
+      await store.mark_published(item.id, randomUUID())
+      const { rows: unpublished } = await store.pool.query(
+        "SELECT published_at FROM notification_outbox WHERE id=$1",
         [item.id],
       )
       assert.equal(unpublished[0].published_at, null)
@@ -138,8 +139,8 @@ test(
           .accepted,
         1,
       )
-      const [webhooks] = await store.pool.execute(
-        "SELECT id FROM webhook_deliveries WHERE notification_id=?",
+      const { rows: webhooks } = await store.pool.query(
+        "SELECT id FROM webhook_deliveries WHERE notification_id=$1",
         [item.message.notification_id],
       )
       assert.equal(webhooks.length, 1)
@@ -192,8 +193,8 @@ test(
         ),
         true,
       )
-      const [cleared] = await store.pool.execute(
-        "SELECT payload FROM notifications WHERE id=?",
+      const { rows: cleared } = await store.pool.query(
+        "SELECT payload FROM notifications WHERE id=$1",
         [item.message.notification_id],
       )
       assert.equal(cleared[0].payload, null)
@@ -214,8 +215,8 @@ test(
         pushConfig.config_id,
       )
       notifications.push(push.notification_id)
-      const [pushRow] = await store.pool.execute(
-        "SELECT delivery_id FROM notifications WHERE id=?",
+      const { rows: pushRow } = await store.pool.query(
+        "SELECT delivery_id FROM notifications WHERE id=$1",
         [push.notification_id],
       )
       const message = {
@@ -251,6 +252,34 @@ test(
           error: "Rejected",
         })
       }
+      for (const [status, channel] of [
+        [undefined, undefined],
+        ["partially_sent", undefined],
+        [undefined, "push"],
+        ["partially_sent", "push"],
+      ]) {
+        const page = await store.notification_page(a.id, 25, 0, status, channel)
+        assert.equal(typeof page.pagination.total, "number")
+        assert.ok(
+          page.items.some(n => n.notification_id === push.notification_id),
+        )
+        assert.ok(
+          page.items.every(
+            n =>
+              (!status || n.status === status) &&
+              (!channel || n.notification_type === channel),
+          ),
+        )
+      }
+      assert.equal(
+        typeof (await store.application_page()).pagination.total,
+        "number",
+      )
+      assert.equal(typeof (await store.keys(a.id)).pagination.total, "number")
+      assert.equal(
+        typeof (await store.webhook_page(a.id)).pagination.total,
+        "number",
+      )
       const final = await store.get_notification(push.notification_id, a.id)
       assert.equal(final.status, "partially_sent")
       assert.equal(final.accepted, 1)
@@ -277,38 +306,38 @@ test(
       }
     } finally {
       for (const app of apps) {
-        const [rows] = await store.pool.execute(
-          "SELECT id FROM webhook_deliveries WHERE application_id=?",
+        const { rows } = await store.pool.query(
+          "SELECT id FROM webhook_deliveries WHERE application_id=$1",
           [app],
         )
         events.push(...rows.map(row => row.id))
         for (const event of events)
-          await store.pool.execute(
-            "DELETE FROM notification_outbox WHERE JSON_UNQUOTE(JSON_EXTRACT(message,'$.event_id'))=?",
+          await store.pool.query(
+            "DELETE FROM notification_outbox WHERE message->>'event_id'=$1",
             [event],
           )
-        await store.pool.execute(
-          "DELETE FROM webhook_deliveries WHERE application_id=?",
+        await store.pool.query(
+          "DELETE FROM webhook_deliveries WHERE application_id=$1",
           [app],
         )
         for (const id of notifications)
-          await store.pool.execute(
-            "DELETE FROM notification_outbox WHERE JSON_UNQUOTE(JSON_EXTRACT(message,'$.notification_id'))=?",
+          await store.pool.query(
+            "DELETE FROM notification_outbox WHERE message->>'notification_id'=$1",
             [id],
           )
-        await store.pool.execute(
-          "DELETE FROM notifications WHERE application_id=?",
+        await store.pool.query(
+          "DELETE FROM notifications WHERE application_id=$1",
           [app],
         )
-        await store.pool.execute(
-          "DELETE FROM application_keys WHERE application_id=?",
+        await store.pool.query(
+          "DELETE FROM application_keys WHERE application_id=$1",
           [app],
         )
-        await store.pool.execute(
-          "DELETE FROM application_configurations WHERE application_id=?",
+        await store.pool.query(
+          "DELETE FROM application_configurations WHERE application_id=$1",
           [app],
         )
-        await store.pool.execute("DELETE FROM applications WHERE id=?", [app])
+        await store.pool.query("DELETE FROM applications WHERE id=$1", [app])
       }
       await store.close()
     }

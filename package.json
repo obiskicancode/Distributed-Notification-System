@@ -17,7 +17,7 @@
     "test:runtime": "pnpm build:all && node --test tests/system/runtime.test.mjs",
     "test:broker": "node --test packages/runtime/test/integration/broker.test.mjs",
     "app": "node scripts/application.mjs",
-    "test:integration": "pnpm --filter gateway-service test:integration && pnpm --filter webhook-service test:integration",
+    "test:integration": "pnpm --filter gateway-service test:integration && pnpm --filter webhook-service test:integration && pnpm --filter template-service test:integration",
     "test:live": "node --test tests/system/live.test.mjs",
     "build:packages": "pnpm --filter @dns/contracts build && pnpm --filter @dns/runtime build",
     "check:boundaries": "node scripts/check-boundaries.mjs"
@@ -70,9 +70,10 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.20.0",
     "dotenv": "^17.2.3",
-    "mysql2": "^3.15.3",
+    "pg": "^8.16.3",
     "lint-staged": "^16.2.6",
     "@dns/contracts": "workspace:*",
-    "@dns/runtime": "workspace:*"
+    "@dns/runtime": "workspace:*",
+    "@types/pg": "^8.15.6"
   }
 }

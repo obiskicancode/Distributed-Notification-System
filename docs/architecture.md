@@ -20,7 +20,6 @@ packages/
   runtime/src/            # config, discovery, HTTP, logging, messaging, service clients
 infra/
   compose/                # development.yml, production.yml, test.yml
-  mysql/init.sql          # initial databases and grants
 tests/
   system/                 # scenarios exercising multiple services
   fixtures/               # local synthetic SMTP/webhook receiver
@@ -42,7 +41,7 @@ The gateway exposes the existing HTTP API. Services communicate through internal
 
 ## Reliability and isolation
 
-MySQL is authoritative for application identity, notification state and outgoing events. Redis is used for rate limiting and documentation caching. Gateway replicas claim outbox rows using leases and `SKIP LOCKED`, publish with RabbitMQ confirmations and mandatory routing, then mark publication complete. A crash after publication can cause a duplicate queue message; durable worker claims prevent simultaneous processing of the same notification.
+PostgreSQL is authoritative for application identity, notification state and outgoing events. Redis is used for rate limiting and documentation caching. Gateway replicas claim outbox rows using leases and `SKIP LOCKED`, publish with RabbitMQ confirmations and mandatory routing, then mark publication complete. A crash after publication can cause a duplicate queue message; durable worker claims prevent simultaneous processing of the same notification.
 
 Workers retry provider failures up to four total attempts. Successful push tokens are persisted and excluded from later attempts. Completed results travel with retry messages during status-service outages so a status retry does not repeat provider submission. Pending notification payloads are encrypted and cleared when terminal; encrypted configuration versions are retained for accepted jobs.
 

@@ -115,7 +115,7 @@ If a management key is lost or all keys are revoked, recover through the operato
 
 Rate limits belong to the application and are shared across all its keys and gateway replicas. The default is 100 requests per minute. Application management keys cannot raise their own quota. Provisioning calls have a separate limit of 30 authenticated calls per source IP per minute.
 
-Existing keys created before management roles were introduced remain delivery keys. Use operator recovery to issue management keys for existing applications. Rotate by creating a replacement, updating callers, and revoking the old key. Revocation is checked against MySQL on each request.
+Existing keys created before management roles were introduced remain delivery keys. Use operator recovery to issue management keys for existing applications. Rotate by creating a replacement, updating callers, and revoking the old key. Revocation is checked against PostgreSQL on each request.
 
 The optional `scripts/application.mjs` helper uses these same HTTP endpoints. Set `NOTIFICATION_API_URL`, `PROVISIONING_TOKEN` for operator commands and `APPLICATION_MANAGEMENT_KEY` for application commands. It does not connect to the database.
 
@@ -153,7 +153,7 @@ curl http://localhost:3000/api/v1/notifications/send \
 
 For push, set `notification_type` to `push` and `recipient` to `{"push_tokens":["device-token"]}`. Supply exactly one email address or 1–100 unique push tokens, matching the selected channel. Variables must be strings. Optional `priority` is an integer from 0 to 10; values above 5 select high Firebase priority. Optional `template_version` pins a particular version; otherwise the latest is pinned at acceptance.
 
-A 202 response contains `data.notification_id`. Acceptance means the notification and outgoing queue entry are committed to MySQL. It does not mean the provider has accepted or delivered the message.
+A 202 response contains `data.notification_id`. Acceptance means the notification and outgoing queue entry are committed to PostgreSQL. It does not mean the provider has accepted or delivered the message.
 
 ```sh
 curl http://localhost:3000/api/v1/notifications/NOTIFICATION_ID \

@@ -21,18 +21,18 @@ export class ProviderConfigurationsRepository {
   ) {
     const id = randomUUID()
     await this.database.transaction(async c => {
-      const [apps] = await c.execute<Row[]>(
-        "SELECT id FROM applications WHERE id=? AND enabled=TRUE FOR UPDATE",
+      const { rows: apps } = await c.query<Row>(
+        "SELECT id FROM applications WHERE id=$1 AND enabled=TRUE FOR UPDATE",
         [application_id],
       )
       if (!apps.length)
         throw new StoreError(404, "Application not found or disabled")
-      await c.execute(
-        "UPDATE application_configurations SET active=FALSE WHERE application_id=? AND kind=?",
+      await c.query(
+        "UPDATE application_configurations SET active=FALSE WHERE application_id=$1 AND kind=$2",
         [application_id, kind],
       )
-      await c.execute(
-        "INSERT INTO application_configurations (id,application_id,kind,ciphertext) VALUES (?,?,?,?)",
+      await c.query(
+        "INSERT INTO application_configurations (id,application_id,kind,ciphertext) VALUES ($1,$2,$3,$4)",
         [id, application_id, kind, seal(value, application_id)],
       )
     })
@@ -45,8 +45,8 @@ export class ProviderConfigurationsRepository {
    * @throws {StoreError} When the application has no active configuration.
    */
   async configuration_id(application_id: string, kind: ConfigurationKind) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT id FROM application_configurations WHERE application_id=? AND kind=? AND active=TRUE",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT id FROM application_configurations WHERE application_id=$1 AND kind=$2 AND active=TRUE",
       [application_id, kind],
     )
     if (!rows.length)
@@ -62,8 +62,8 @@ export class ProviderConfigurationsRepository {
     application_id: string,
     kind: ConfigurationKind,
   ) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT ciphertext FROM application_configurations WHERE id=? AND application_id=? AND kind=?",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT ciphertext FROM application_configurations WHERE id=$1 AND application_id=$2 AND kind=$3",
       [id, application_id, kind],
     )
     if (!rows.length) throw new StoreError(404, "Configuration not found")
@@ -74,8 +74,8 @@ export class ProviderConfigurationsRepository {
    * Lists active configuration metadata for an application.
    */
   async configurations(application_id: string) {
-    const [rows] = await this.database.pool.execute<Row[]>(
-      "SELECT id AS config_id,kind,created_at FROM application_configurations WHERE application_id=? AND active=TRUE ORDER BY kind",
+    const { rows } = await this.database.pool.query<Row>(
+      "SELECT id AS config_id,kind,created_at FROM application_configurations WHERE application_id=$1 AND active=TRUE ORDER BY kind",
       [application_id],
     )
     return rows.map(row => ({
@@ -115,8 +115,8 @@ export class ProviderConfigurationsRepository {
    * were accepted while they were active.
    */
   async remove_configuration(application_id: string, kind: ConfigurationKind) {
-    await this.database.pool.execute(
-      "UPDATE application_configurations SET active=FALSE WHERE application_id=? AND kind=?",
+    await this.database.pool.query(
+      "UPDATE application_configurations SET active=FALSE WHERE application_id=$1 AND kind=$2",
       [application_id, kind],
     )
   }

@@ -44,7 +44,7 @@ export async function create_template(
         }),
       )
     } catch (error) {
-      if ((error as { code?: string }).code === "ER_DUP_ENTRY")
+      if ((error as { code?: string }).code === "23505")
         throw new AppError({
           message: "Concurrent template update; retry",
           status_code: 409,

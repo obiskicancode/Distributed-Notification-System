@@ -22,7 +22,27 @@ async function scan(directory) {
       ts.ScriptTarget.Latest,
       true,
     )
+    const application_source =
+      (path.includes("/src/") && !path.endsWith(".spec.ts")) ||
+      path === "scripts/application.mjs"
+    const runtime_config = path.startsWith("packages/runtime/src/config/")
     function inspect(node) {
+      if (
+        application_source &&
+        !runtime_config &&
+        ((ts.isPropertyAccessExpression(node) &&
+          node.expression.getText(source) === "process" &&
+          node.name.text === "env") ||
+          (ts.isElementAccessExpression(node) &&
+            node.expression.getText(source) === "process" &&
+            node.argumentExpression &&
+            ts.isStringLiteral(node.argumentExpression) &&
+            node.argumentExpression.text === "env"))
+      )
+        issues.push(
+          `${path}: read environment variables through @dns/runtime/config`,
+        )
+
       let specifier
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
         specifier = node.moduleSpecifier
@@ -34,6 +54,10 @@ async function scan(directory) {
         specifier = node.arguments[0]
       if (specifier && ts.isStringLiteral(specifier)) {
         const name = specifier.text
+        if (application_source && !runtime_config && name === "dotenv")
+          issues.push(
+            `${path}: load environment variables only in runtime config`,
+          )
         const target = name.startsWith(".")
           ? relative(root, resolve(dirname(file), name))
               .split(sep)
@@ -52,7 +76,7 @@ async function scan(directory) {
         if (
           workspace === "packages/runtime" &&
           (target.startsWith("services/") ||
-            /^(mysql2|typeorm|@nestjs\/)/.test(name))
+            /^(pg|typeorm|@nestjs\/)/.test(name))
         )
           issues.push(
             `${path}: runtime must not own service persistence or framework wiring`,
@@ -82,6 +106,7 @@ async function scan(directory) {
 }
 await scan(resolve(root, "services"))
 await scan(resolve(root, "packages"))
+await scan(resolve(root, "scripts"))
 if (issues.length) {
   console.error(issues.join("\n"))
   process.exitCode = 1
