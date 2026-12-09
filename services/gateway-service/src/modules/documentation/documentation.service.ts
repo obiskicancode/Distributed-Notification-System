@@ -13,6 +13,7 @@ import type {
 import { FastifyReply, FastifyRequest } from "fastify"
 import { Fetch } from "../../infrastructure/service-clients/proxy.client"
 import { merge_gateway_specs } from "./merge-specs"
+import { DOCUMENTATION_CACHE_KEY } from "./documentation.constants"
 
 /**
  * Builds and serves the unified OpenAPI document by merging upstream service
@@ -20,7 +21,7 @@ import { merge_gateway_specs } from "./merge-specs"
  */
 @Injectable()
 export class SwaggerGateway {
-  private readonly CACHE_KEY = "swagger:merged-spec:v4"
+  private readonly CACHE_KEY = DOCUMENTATION_CACHE_KEY
   private readonly CACHE_TTL_MS = 60 * 1000
 
   constructor(

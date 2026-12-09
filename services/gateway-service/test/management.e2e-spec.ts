@@ -22,6 +22,9 @@ import { RedisService } from "../src/infrastructure/redis/redis.provider"
 import { GlobalFilter } from "../src/common/exceptions/filters/global-filter"
 import { StoreError } from "../src/common/errors/store-error"
 import { SwaggerGateway } from "../src/modules/documentation/documentation.service"
+import { SwaggerController } from "../src/modules/documentation/documentation.controller"
+import { DOCUMENTATION_CACHE_KEY } from "../src/modules/documentation/documentation.constants"
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
 
 jest.mock("@dns/runtime/http/webhook", () => ({
   webhook_target: jest.fn(() => Promise.resolve({})),
@@ -136,6 +139,7 @@ describe("HTTP application management", () => {
     config.PROVISIONING_TOKEN = token
     const module = await Test.createTestingModule({
       controllers: [
+        SwaggerController,
         ApplicationsController,
         ProvisioningController,
         ApiKeysController,
@@ -207,6 +211,25 @@ describe("HTTP application management", () => {
     expect((await request("GET", "/applications", "manage-a")).statusCode).toBe(
       401,
     )
+  })
+  it("allows public documentation health without weakening application authentication", async () => {
+    const authenticated = store.authenticate.mock.calls.length
+    for (const key of [undefined, "invalid-key"]) {
+      const response = await request("GET", "/swagger/health", key)
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({
+        success: true,
+        data: { cached: false },
+      })
+    }
+    expect(store.authenticate.mock.calls.length).toBe(authenticated)
+    expect(redis.get).toHaveBeenCalledWith(DOCUMENTATION_CACHE_KEY)
+    expect((await request("GET", "/applications/me")).statusCode).toBe(401)
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    )
+    expect(document.paths["/api/v1/swagger/health"].get?.security).toEqual([])
   })
   it("restricts setup endpoints to management keys", async () => {
     for (const path of [
