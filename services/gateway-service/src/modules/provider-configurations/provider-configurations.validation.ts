@@ -3,14 +3,6 @@ import { createPrivateKey, randomBytes } from "node:crypto"
 import { webhook_target } from "@dns/runtime/http/webhook"
 import type { ConfigurationKind } from "@dns/contracts"
 
-/**
- * Validates a required string field and enforces a maximum length.
- *
- * @param value - Raw field value.
- * @param name - Field name used in the validation error.
- * @param max - Maximum accepted length.
- * @returns The validated string.
- */
 function text(value: unknown, name: string, max = 8192): string {
   if (typeof value !== "string" || !value.trim() || value.length > max)
     throw new Error(
@@ -49,9 +41,6 @@ export async function validate_configuration(
       throw new Error("Production SMTP must use TLS")
     if (Boolean(data.user) !== Boolean(data.password))
       throw new Error("SMTP user and password must be supplied together")
-    const from = text(data.from, "SMTP from", 320)
-    if (/[\r\n]/.test(from) || !/[^\s@<>]+@[^\s@<>]+/.test(from))
-      throw new Error("Invalid SMTP sender address")
     return {
       host: text(data.host, "SMTP host", 255),
       port,
@@ -59,7 +48,6 @@ export async function validate_configuration(
       require_tls: data.require_tls ?? !data.secure,
       user: typeof data.user === "string" ? data.user : "",
       password: typeof data.password === "string" ? data.password : "",
-      from,
     }
   }
   if (kind === "push") {

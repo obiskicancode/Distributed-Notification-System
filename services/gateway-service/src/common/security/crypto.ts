@@ -61,12 +61,6 @@ export function unseal<T>(value: string, application_id: string): T {
   ) as T
 }
 
-/**
- * Hashes an API key or webhook secret with SHA-256.
- *
- * @param secret - Plaintext secret.
- * @returns Lowercase hexadecimal digest.
- */
 export function hash_secret(secret: string): string {
   return createHash("sha256").update(secret).digest("hex")
 }

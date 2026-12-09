@@ -2,9 +2,6 @@ import axios from "axios"
 import { config as config_vars } from "../config/index.js"
 import logger from "../logging/logger.js"
 
-/**
- * Connection details used to register a service with Consul.
- */
 interface ConsulServiceConfig {
   service_name: string
   service_port: number
@@ -55,11 +52,6 @@ export async function register_consul_service(
   )
 }
 
-/**
- * Removes a service from the Consul catalog during shutdown.
- *
- * @param config - Service identity and Consul connection details.
- */
 export async function deregister_consul_service(
   config: ConsulServiceConfig,
 ): Promise<void> {

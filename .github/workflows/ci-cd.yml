@@ -11,7 +11,6 @@ env:
   IMAGE_PREFIX: ${{ github.repository_owner }}/dns
 
 jobs:
-  # Job 1: Lint and Test
   lint-and-test:
     name: Lint & Test
     runs-on: ubuntu-latest
@@ -67,7 +66,6 @@ jobs:
       - name: Build and test
         run: pnpm build:all && pnpm test && pnpm test:e2e && pnpm test:runtime && pnpm test:integration
 
-  # Job 2: Build Docker Images
   build:
     name: Build Images
     runs-on: ubuntu-latest
@@ -123,7 +121,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Job 3: Deploy (only on main branch)
   deploy:
     name: Deploy to Production
     runs-on: ubuntu-latest
@@ -148,18 +145,13 @@ jobs:
           script: |
             cd /opt/dns
 
-            # Pull latest code
             git pull origin main
 
-            # Login to GitHub Container Registry
             echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
 
-            # Build and restart using the relocated production manifest
             docker compose --env-file .env.production -f compose.yml up -d --build
 
-            # Clean up old images
             docker image prune -f
 
-            # Health check
             sleep 10
             make health

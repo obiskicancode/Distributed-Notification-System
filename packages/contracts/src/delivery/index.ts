@@ -1,8 +1,5 @@
 import type { Channel, NotificationInput } from "../notifications/index.js"
 
-/**
- * Configuration kinds an application can store.
- */
 export type ConfigurationKind = Channel | "webhook"
 
 /**
@@ -15,7 +12,6 @@ export interface EmailConfiguration {
   require_tls?: boolean
   user: string
   password: string
-  from: string
 }
 
 /**
@@ -59,23 +55,18 @@ export interface DeliveryMessage {
   notification_type: Channel
 }
 
-/**
- * Complete delivery work item claimed by a worker.
- */
 export interface DeliveryTask extends DeliveryMessage {
   application_id: string
   provider_config_id: string
   attempt_id: string
   attempt: number
+  from?: NotificationInput["from"]
   recipient: NotificationInput["recipient"]
   template: TemplateSnapshot
   variables: Record<string, string>
   priority?: number
 }
 
-/**
- * Outcome reported by a delivery worker for one attempt.
- */
 export interface DeliveryResult {
   delivery_id: string
   attempt_id: string

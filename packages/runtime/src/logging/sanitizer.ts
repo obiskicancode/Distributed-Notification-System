@@ -22,13 +22,6 @@ export const sensitive_fields = [
   "configuration",
 ]
 
-/**
- * Recursively replaces values whose keys contain a sensitive field fragment
- * with a redaction marker.
- *
- * @param obj - Object to sanitize.
- * @returns A sanitized copy, or `null` when the input is not an object.
- */
 export function sanitize_object(
   obj: Record<string, unknown> | null | undefined,
 ): Record<string, unknown> | null {
@@ -39,9 +32,9 @@ export function sanitize_object(
   for (const [key, value] of Object.entries(obj)) {
     const lower_key = key.toLowerCase()
 
-    const is_sensitive = sensitive_fields.some(field =>
-      lower_key.includes(field),
-    )
+    const is_sensitive =
+      lower_key === "from" ||
+      sensitive_fields.some(field => lower_key.includes(field))
 
     if (is_sensitive) {
       sanitized[key] = "***REDACTED***"

@@ -8,9 +8,6 @@ import {
   UpdateDateColumn,
 } from "typeorm"
 
-/**
- * Supported template channels.
- */
 export enum TemplateType {
   EMAIL = "EMAIL",
   PUSH = "PUSH",

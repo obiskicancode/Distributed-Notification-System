@@ -124,7 +124,7 @@ PUT /api/v1/applications/me/configurations/email
 X-API-Key: <management-key>
 Content-Type: application/json
 
-{"host":"smtp.example.com","port":587,"secure":false,"require_tls":true,"user":"smtp-user","password":"replace-me","from":"Orders <notifications@example.com>"}
+{"host":"smtp.example.com","port":587,"secure":false,"require_tls":true,"user":"smtp-user","password":"replace-me"}
 ```
 
 Firebase configuration requires `project_id`, `client_email` and `private_key`. Webhooks accept `url` and optional `secret`; omitting the secret generates one, returned once as `data.signing_secret`. Save it in the receiving backend. Read endpoints never expose passwords, private keys or signing secrets.
@@ -157,13 +157,16 @@ curl http://localhost:3003/api/v1/notifications/send \
   -d '{
     "request_id":"order-123-confirmation",
     "notification_type":"email",
+    "from":"Orders <notifications@example.com>",
     "recipient":{"email":"ada@example.com"},
     "template_code":"order_confirmation",
     "variables":{"name":"Ada","order_number":"123"}
   }'
 ```
 
-For push, set `notification_type` to `push` and `recipient` to `{"push_tokens":["device-token"]}`. Supply exactly one email address or 1–100 unique push tokens, matching the selected channel. Variables must be strings. Optional `priority` is an integer from 0 to 10; values above 5 select high Firebase priority. Optional `template_version` pins a particular version; otherwise the latest is pinned at acceptance.
+For email, the application supplies `from` on every new request. Use a single mailbox, such as `notifications@example.com` or `Orders <notifications@example.com>`, that your SMTP provider permits. The sender is saved with the notification for retries. Existing SMTP credentials can still be used, and emails accepted before this change keep their pinned sender.
+
+For push, set `notification_type` to `push`, set `recipient` to `{"push_tokens":["device-token"]}`, and omit `from`. Supply exactly one email recipient or 1–100 unique push tokens, matching the selected channel. Variables must be strings. Optional `priority` is an integer from 0 to 10; values above 5 select high Firebase priority. Optional `template_version` pins a particular version; otherwise the latest is pinned at acceptance.
 
 A 202 response contains `data.notification_id`. Acceptance means the notification and outgoing queue entry are committed to PostgreSQL. It does not mean the provider has accepted or delivered the message.
 

@@ -1,6 +1,5 @@
 name: distributed-notification-system
 services:
-  # Consul: Service Discovery
   consul:
     image: hashicorp/consul:1.16
     container_name: dns-consul

@@ -1,7 +1,7 @@
-import nodemailer from "nodemailer"
-import mustache from "mustache"
 import type { DeliveryTask, EmailConfiguration } from "@dns/contracts"
 import { worker_api } from "@dns/runtime/service-clients/gateway"
+import mustache from "mustache"
+import nodemailer from "nodemailer"
 /**
  * Renders and sends an email using the configuration pinned to the task.
  *
@@ -12,9 +12,12 @@ import { worker_api } from "@dns/runtime/service-clients/gateway"
  * @returns The number of destinations accepted by the SMTP provider.
  */
 export default async function send_mail(task: DeliveryTask) {
-  const settings = await worker_api<EmailConfiguration>(
+  const settings = await worker_api<EmailConfiguration & { from?: string }>(
     `/applications/${task.application_id}/configurations/email/${task.provider_config_id}`,
   )
+  // Jobs accepted before send requests supplied a sender use their pinned value.
+  const from = task.from ?? settings.from
+  if (!from) throw new Error("Email sender is missing")
   const transport = nodemailer.createTransport({
     host: settings.host,
     port: settings.port,
@@ -29,7 +32,7 @@ export default async function send_mail(task: DeliveryTask) {
   })
   try {
     const result = await transport.sendMail({
-      from: settings.from,
+      from,
       to: task.recipient.email,
       subject: mustache.render(task.template.subject, task.variables),
       html: mustache.render(task.template.body, task.variables),

@@ -52,9 +52,6 @@ export class ActivateApplicationDto {
   signature: string
 }
 
-/**
- * Payload for registering a new application.
- */
 export class RegisterApplicationDto extends ActivationPublicKeysDto {
   @ApiProperty({ example: "Orders application", maxLength: 150 })
   @IsString()
@@ -74,9 +71,6 @@ export class RegisterApplicationDto extends ActivationPublicKeysDto {
   rate_limit?: number
 }
 
-/**
- * Fields an application may update on itself.
- */
 export class UpdateApplicationDto {
   @ApiPropertyOptional({ maxLength: 150 })
   @ValidateIf((_object, value) => value !== undefined)
@@ -86,9 +80,6 @@ export class UpdateApplicationDto {
   name?: string
 }
 
-/**
- * Fields an operator may update on any application.
- */
 export class OperatorUpdateApplicationDto extends UpdateApplicationDto {
   @ApiPropertyOptional()
   @ValidateIf((_object, value) => value !== undefined)

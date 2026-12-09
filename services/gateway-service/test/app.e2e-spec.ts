@@ -32,6 +32,7 @@ const id = randomUUID(),
   delivery_id = randomUUID()
 const payload = {
   notification_type: "email",
+  from: "Orders <orders@example.com>",
   recipient: { email: "ada@example.com" },
   request_id: "order-123",
   template_code: "confirmation",
@@ -160,6 +161,7 @@ describe("Application API", () => {
       undefined,
     )
     expect(store.enqueue).toHaveBeenCalledTimes(1)
+    expect(store.enqueue.mock.lastCall?.[1].from).toBe(payload.from)
   })
   it("returns the same notification for retries and rejects changed payloads", async () => {
     const first = await app.inject({
@@ -174,7 +176,7 @@ describe("Application API", () => {
       method: "POST",
       url: "/api/v1/notifications/send",
       headers: { "x-api-key": "key-a" },
-      payload: { ...payload, variables: { name: "Bob" } },
+      payload: { ...payload, from: "another@example.com" },
     })
     expect(changed.statusCode).toBe(409)
   })
@@ -207,6 +209,15 @@ describe("Application API", () => {
         recipient: { email: "ada@example.com", push_tokens: ["token"] },
       },
       { ...payload, variables: { name: 123 } },
+      { ...payload, request_id: "missing-sender", from: undefined },
+      { ...payload, from: null },
+      { ...payload, from: "invalid" },
+      { ...payload, from: "one@example.com, Orders <two@example.com>" },
+      {
+        ...payload,
+        notification_type: "push",
+        recipient: { push_tokens: ["token"] },
+      },
     ]) {
       expect(
         (

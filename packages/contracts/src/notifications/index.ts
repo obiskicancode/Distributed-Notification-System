@@ -1,6 +1,3 @@
-/**
- * Delivery channels supported by the notification system.
- */
 export type Channel = "email" | "push"
 
 /**
@@ -9,6 +6,7 @@ export type Channel = "email" | "push"
 export interface NotificationInput {
   request_id: string
   notification_type: Channel
+  from?: string
   recipient: { email?: string; push_tokens?: string[] }
   template_code: string
   template_version?: number
@@ -16,9 +14,6 @@ export interface NotificationInput {
   priority?: number
 }
 
-/**
- * Lifecycle states of a notification.
- */
 export type NotificationState =
   | "queued"
   | "processing"
@@ -26,9 +21,6 @@ export type NotificationState =
   | "partially_sent"
   | "failed"
 
-/**
- * Public representation of a notification and its delivery progress.
- */
 export interface NotificationRecord {
   notification_id: string
   application_id: string

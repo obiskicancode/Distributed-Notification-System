@@ -4,9 +4,6 @@ import { Template, TemplateType } from "./template.entity.js"
 const repository = TemplateDataSource.getRepository(Template)
 const not_found = () =>
   new AppError({ message: "Template not found", status_code: 404 })
-/**
- * Lists all templates for an application, newest versions first.
- */
 export const find_all_templates = (application_id: string) =>
   repository.find({
     where: { application_id },
@@ -53,11 +50,6 @@ export async function create_template(
     }
   })
 }
-/**
- * Finds a template by name and channel, optionally pinning a version.
- *
- * @throws {AppError} When no matching template exists.
- */
 export async function find_template(
   application_id: string,
   template_code: string,

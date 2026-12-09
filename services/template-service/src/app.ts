@@ -13,9 +13,6 @@ import health_schema from "@dns/runtime/http/schemas/health-schema"
 import error_handler from "@dns/runtime/http/fastify-error-handler"
 
 import template_routes from "./modules/templates/template.routes.js"
-/**
- * Fastify application for the template service.
- */
 const app = Fastify({ logger: false })
 
 app.addHook("preHandler", logging_middleware)

@@ -6,7 +6,6 @@ import { management_migrations, migrations } from "./migrations"
 export class Database {
   private connection?: Pool
 
-  /** Lazily creates the shared PostgreSQL connection pool. */
   get pool(): Pool {
     if (!this.connection) {
       if (!config.NOTIFICATION_SERVICE_DB)
@@ -43,7 +42,6 @@ export class Database {
     }
   }
 
-  /** Closes the connection pool if it was opened. */
   async close() {
     if (this.connection) await this.connection.end()
   }

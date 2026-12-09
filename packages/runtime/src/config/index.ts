@@ -1,7 +1,6 @@
 import breaker_filter from "../http/breaker-filter.js"
 import "./load-env.js"
 
-/** Builds the shared runtime configuration from an environment snapshot. */
 export function create_config(env: NodeJS.ProcessEnv) {
   const gateway_service_port = Number(env.GATEWAY_SERVICE_PORT ?? 3003)
   const is_dev = env.NODE_ENV === "development"

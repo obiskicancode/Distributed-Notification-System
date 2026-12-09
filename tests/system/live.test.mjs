@@ -141,7 +141,6 @@ test(
             require_tls: false,
             user: "",
             password: "",
-            from: `App ${label} <${label.toLowerCase()}@example.test>`,
           },
         )
         assert.equal(configured.status, 200, JSON.stringify(configured.body))
@@ -166,6 +165,7 @@ test(
         const input = {
           request_id: `live-${randomUUID()}`,
           notification_type: "email",
+          from: `App ${label} <${label.toLowerCase()}@example.test>`,
           recipient: { email: "recipient@example.test" },
           template_code: "welcome",
           variables: { name: "Ada", run_id },
@@ -237,7 +237,9 @@ test(
           messages.some(
             message =>
               message.includes(`Subject: Tenant ${label} Ada`) &&
-              message.includes(`${label.toLowerCase()}@example.test`),
+              message.includes(
+                `From: App ${label} <${label.toLowerCase()}@example.test>`,
+              ),
           ),
         )
       for (const id of notification_ids) {

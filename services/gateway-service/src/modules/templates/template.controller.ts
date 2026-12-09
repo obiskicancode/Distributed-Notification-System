@@ -7,9 +7,6 @@ import { FastifyReply, FastifyRequest } from "fastify"
 
 import { Fetch } from "../../infrastructure/service-clients/proxy.client"
 
-/**
- * Authenticated proxy for template-service routes.
- */
 @ApiTags("Templates")
 @ApiSecurity("application-key")
 @ManagementWrites()

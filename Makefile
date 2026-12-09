@@ -1,6 +1,3 @@
-# ----------------------------
-# Help
-# ----------------------------
 help:
 	@echo "Available make commands:"
 	@echo "  build                - Build all Docker services"
@@ -36,9 +33,8 @@ help:
 	@echo "  rebuild-push         - Rebuild and restart push service"
 	@echo "  health               - Check health of all services"
 	@echo "  infra                - Start infrastructure services only (PostgreSQL, RabbitMQ, Redis, Consul)"
-# ----------------------------
+
 # Docker management (production)
-# ----------------------------
 build:
 	docker compose --env-file .env -f dev.compose.yml build
 
@@ -101,9 +97,7 @@ clean:
 ps:
 	docker compose --env-file .env -f dev.compose.yml ps
 
-# ----------------------------
 # Single service shells
-# ----------------------------
 shell-gateway:
 	docker compose --env-file .env -f dev.compose.yml exec gateway-service sh
 
@@ -122,9 +116,6 @@ shell-push:
 shell-postgres:
 	docker compose --env-file .env -f dev.compose.yml exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-# ----------------------------
-# Infrastructure services (for local development)
-# ----------------------------
 infra:
 	docker compose --env-file .env -f dev.compose.yml up -d postgres rabbitmq redis consul
 	@echo "Infrastructure services started. Access:"
@@ -133,9 +124,7 @@ infra:
 	@echo "  Redis:    localhost:6379"
 	@echo "  Consul:   http://localhost:8500"
 
-# ----------------------------
 # Rebuild specific service
-# ----------------------------
 rebuild-gateway:
 	docker compose --env-file .env -f dev.compose.yml build --no-cache gateway-service
 	docker compose --env-file .env -f dev.compose.yml up -d gateway-service
@@ -156,9 +145,6 @@ rebuild-push:
 	docker compose --env-file .env -f dev.compose.yml build --no-cache push-service
 	docker compose --env-file .env -f dev.compose.yml up -d push-service
 
-# ----------------------------
-# Health check
-# ----------------------------
 health:
 	@echo "Checking service health..."
 	@curl -f http://localhost:3003/health || echo "Gateway Service: DOWN"

@@ -1,5 +1,4 @@
 import type { MigrationInterface, QueryRunner } from "typeorm"
-/** Creates the application-scoped template table. */
 export class ApplicationTemplates1760000000000 implements MigrationInterface {
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`CREATE TABLE IF NOT EXISTS application_templates (

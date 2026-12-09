@@ -1,11 +1,6 @@
 import { timingSafeEqual } from "node:crypto"
 import { config } from "../config/index.js"
 
-/**
- * Ensures the shared internal service secret is configured.
- *
- * @throws When `INTERNAL_SERVICE_SECRET` is missing or empty.
- */
 export function require_internal_secret(): void {
   if (!config.INTERNAL_SERVICE_SECRET?.trim()) {
     throw new Error("INTERNAL_SERVICE_SECRET must be configured")

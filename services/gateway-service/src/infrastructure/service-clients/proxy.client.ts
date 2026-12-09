@@ -29,13 +29,6 @@ export class Fetch {
     this.request = request
   }
 
-  /**
-   * Proxies the current request to the configured upstream service.
-   *
-   * @param service_name - Service name used for breaker logging.
-   * @param reply - Optional Fastify reply whose status mirrors the upstream.
-   * @returns The upstream response body.
-   */
   async fetch_service(service_name: string, reply?: FastifyReply) {
     const host = config.SERVICE_DISCOVERY_USE_LOCALHOST
       ? "localhost"

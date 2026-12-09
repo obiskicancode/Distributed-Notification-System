@@ -7,9 +7,6 @@ import fastifySwagger from "@fastify/swagger"
 import fastifySwaggerUi from "@fastify/swagger-ui"
 import Fastify, { FastifyReply, FastifyRequest } from "fastify"
 
-/**
- * Fastify application for the push service.
- */
 const app = Fastify({ logger: false })
 
 app.addHook("preHandler", logging_middleware)

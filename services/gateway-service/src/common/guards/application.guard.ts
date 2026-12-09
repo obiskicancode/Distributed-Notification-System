@@ -30,9 +30,6 @@ import { INTERNAL_ONLY_KEY } from "../decorators/internal.decorator"
 import { IS_PUBLIC_KEY } from "../decorators/public.decorator"
 import { StoreError } from "../errors/store-error"
 
-/**
- * Fastify request augmented with the authenticated application.
- */
 export type ApplicationRequest = FastifyRequest & {
   application: Application
   operator?: AuditActor

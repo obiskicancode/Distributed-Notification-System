@@ -26,9 +26,6 @@ import {
   WebhookConfigurationDto,
 } from "./dto/provider-configuration.dto"
 
-/**
- * Configuration kinds accepted by the parameter parser.
- */
 enum Kind {
   EMAIL = "email",
   PUSH = "push",
@@ -59,7 +56,7 @@ export class ProviderConfigurationsController {
   @ApiOperation({
     summary: "Inspect a configuration without its secrets",
     description:
-      "Returns host/sender, Firebase project details, or webhook URL. Passwords, private keys and signing secrets are never returned.",
+      "Returns SMTP connection settings, Firebase project details, or webhook URL. Passwords, private keys and signing secrets are never returned.",
   })
   async configuration(
     @Req() request: ApplicationRequest,

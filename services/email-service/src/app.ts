@@ -8,9 +8,6 @@ import { logging_middleware } from "@dns/runtime/http/logging.middleware"
 import health_schema from "@dns/runtime/http/schemas/health-schema"
 import error_handler from "@dns/runtime/http/fastify-error-handler"
 
-/**
- * Fastify application for the email service.
- */
 const app = Fastify({ logger: false })
 
 app.addHook("preHandler", logging_middleware)

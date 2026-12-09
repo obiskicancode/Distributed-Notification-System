@@ -18,9 +18,6 @@ export class OutboxRepository {
     )
   }
 
-  /**
-   * Leases a batch of unpublished outbox messages.
-   */
   async claim_outbox() {
     return this.database.transaction(async c => {
       const { rows } = await c.query<Row>(
@@ -41,9 +38,6 @@ export class OutboxRepository {
     })
   }
 
-  /**
-   * Marks a leased outbox message as published.
-   */
   async mark_published(id: string, token: string) {
     await this.database.pool.query(
       "UPDATE notification_outbox SET published_at=CURRENT_TIMESTAMP(3),lease_until=NULL WHERE id=$1 AND lease_token=$2",
@@ -51,9 +45,6 @@ export class OutboxRepository {
     )
   }
 
-  /**
-   * Releases an outbox lease so the message can be retried.
-   */
   async release_outbox(id: string, token: string) {
     await this.database.pool.query(
       "UPDATE notification_outbox SET lease_until=NULL WHERE id=$1 AND lease_token=$2",

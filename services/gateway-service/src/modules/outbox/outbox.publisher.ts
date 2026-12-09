@@ -48,9 +48,6 @@ export class OutboxPublisher
     await this.publishing
   }
 
-  /**
-   * Publishes claimed outbox messages to RabbitMQ and marks them delivered.
-   */
   async publish_pending() {
     const items = await this.store.claim_outbox()
     for (const item of items) {

@@ -1,7 +1,4 @@
 import type { SchemaObject } from "@nestjs/swagger/dist/interfaces/open-api-spec.interface"
-/**
- * OpenAPI schema for notification acceptance and status responses.
- */
 export const notification_status_response: SchemaObject = {
   type: "object",
   required: ["success", "data"],

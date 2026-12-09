@@ -34,6 +34,14 @@ export class NotificationsService {
         "Supply only the destination for the selected notification type",
       )
     if (
+      input.notification_type === NotificationType.PUSH &&
+      input.from !== undefined
+    )
+      throw new StoreError(
+        400,
+        "from is only supported for email notifications",
+      )
+    if (
       !Object.values(input.variables).every(value => typeof value === "string")
     )
       throw new StoreError(400, "Template variables must be strings")
@@ -49,6 +57,8 @@ export class NotificationsService {
         message: "Notification already accepted",
         data: existing,
       }
+    if (input.notification_type === NotificationType.EMAIL && !input.from)
+      throw new StoreError(400, "from is required for email notifications")
     const config = await this.configurations.configuration_id(
       application.id,
       input.notification_type,
@@ -73,9 +83,6 @@ export class NotificationsService {
     }
   }
 
-  /**
-   * Returns a notification's status scoped to its owning application.
-   */
   async get_status(id: string, application_id: string) {
     return {
       success: true,

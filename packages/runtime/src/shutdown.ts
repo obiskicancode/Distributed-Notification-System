@@ -1,8 +1,5 @@
 import logger from "./logging/logger.js"
 
-/**
- * A resource cleanup routine executed during graceful shutdown.
- */
 interface ShutdownHandler {
   cleanup: () => Promise<void>
   timeout?: number

@@ -24,9 +24,6 @@ import { CreateNotificationDto } from "./dto/notification.dto"
 import { NotificationsService } from "./notifications.service"
 import { notification_status_response } from "./dto/notification-response.schema"
 
-/**
- * Application-facing routes for submitting and inspecting notifications.
- */
 @ApiTags("Notifications")
 @ApiSecurity("application-key")
 @ApiResponse({

@@ -114,12 +114,6 @@ export function publish_confirmed(
   })
 }
 
-/**
- * Declares the notification exchange and the main, retry, and failed queues
- * for each delivery channel.
- *
- * @param ch - Confirmed channel used for declarations.
- */
 export async function assert_notification_queues(
   ch: ConfirmChannel,
 ): Promise<void> {
@@ -151,9 +145,6 @@ export async function assert_notification_queues(
   }
 }
 
-/**
- * Closes the shared channel and connection used during shutdown.
- */
 export const close_rabbitmq_connection = async (): Promise<void> => {
   const ch = channel
   const conn = connection

@@ -97,7 +97,7 @@ To issue an additional management key, change `delivery` to `management` and cho
 
 ## 6. Configure providers and create templates
 
-Prepare your actual SMTP, Firebase or webhook settings in a local JSON file with restricted permissions. For example, an SMTP configuration contains `host`, `port`, `secure`, optional `require_tls`, `user`, `password`, and `from`; see the [API examples](api.md#provider-configuration).
+Prepare your actual SMTP, Firebase or webhook settings in a local JSON file with restricted permissions. An SMTP configuration contains `host`, `port`, `secure`, optional `require_tls`, and `user` and `password` when authentication is required. Your application supplies `from` with each email request. [API examples](api.md#provider-configuration)
 
 Replace `APPLICATION_ID` with the `application_id` in `orders-management.json`:
 

@@ -1,9 +1,6 @@
 import type { IError } from "@dns/contracts"
 import { HttpException } from "@nestjs/common"
 
-/**
- * Construction options for a {@link CustomException}.
- */
 interface CustomExceptionOptions {
   message: string
   status_code: number
@@ -13,9 +10,6 @@ interface CustomExceptionOptions {
   is_operational?: boolean
 }
 
-/**
- * HTTP exception carrying the gateway's standard error metadata.
- */
 export class CustomException extends HttpException {
   constructor(options: CustomExceptionOptions) {
     const {

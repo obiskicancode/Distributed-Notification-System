@@ -10,9 +10,6 @@ import {
 } from "class-validator"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 
-/**
- * SMTP configuration supplied by an application.
- */
 export class EmailConfigurationDto {
   @ApiProperty({ example: "smtp.example.com" })
   @IsString()
@@ -42,16 +39,8 @@ export class EmailConfigurationDto {
   @IsString()
   @MaxLength(8192)
   password?: string
-  @ApiProperty({ example: "Orders <notifications@example.com>" })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(320)
-  from: string
 }
 
-/**
- * Firebase service account configuration supplied by an application.
- */
 export class PushConfigurationDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(200) project_id: string
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(320) client_email: string
@@ -66,9 +55,6 @@ export class PushConfigurationDto {
   private_key: string
 }
 
-/**
- * Webhook destination and optional signing secret.
- */
 export class WebhookConfigurationDto {
   @ApiProperty({
     example: "https://your-app.example.com/webhooks/notifications",

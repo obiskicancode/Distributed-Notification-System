@@ -15,10 +15,6 @@ import { Fetch } from "../../infrastructure/service-clients/proxy.client"
 import { merge_gateway_specs } from "./merge-specs"
 import { DOCUMENTATION_CACHE_KEY } from "./documentation.constants"
 
-/**
- * Builds and serves the unified OpenAPI document by merging upstream service
- * specs and caching the result in Redis.
- */
 @Injectable()
 export class SwaggerGateway {
   private readonly CACHE_KEY = DOCUMENTATION_CACHE_KEY

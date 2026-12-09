@@ -16,10 +16,6 @@ const consul_config = {
   consul_port: config.CONSUL_PORT,
 }
 
-/**
- * Starts the template service, initializes the database, and registers with
- * Consul.
- */
 const start = async () => {
   require_internal_secret()
   try {
