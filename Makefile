@@ -114,12 +114,12 @@ shell-push:
 	docker compose --env-file .env -f dev.compose.yml exec push-service sh
 
 shell-postgres:
-	docker compose --env-file .env -f dev.compose.yml exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+	docker compose --env-file .env -f dev.compose.yml exec postgres sh -c 'psql "$$NOTIFICATION_SERVICE_DB"'
 
 infra:
 	docker compose --env-file .env -f dev.compose.yml up -d postgres rabbitmq redis consul
 	@echo "Infrastructure services started. Access:"
-	@echo "  PostgreSQL:    localhost (port configured by POSTGRES_PORT in .env)"
+	@echo "  PostgreSQL:    localhost (port configured by POSTGRES_HOST_PORT in .env)"
 	@echo "  RabbitMQ: localhost:5672 (Management: http://localhost:15672)"
 	@echo "  Redis:    localhost:6379"
 	@echo "  Consul:   http://localhost:8500"

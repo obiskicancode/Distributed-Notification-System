@@ -23,7 +23,7 @@ test(
     )
     const url = new URL(process.env.NOTIFICATION_SERVICE_DB)
     url.hostname = "127.0.0.1"
-    url.port = process.env.POSTGRES_PORT ?? url.port
+    url.port = process.env.POSTGRES_HOST_PORT ?? "5433"
     process.env.NOTIFICATION_SERVICE_DB = url.toString()
     const { Pool } = await import("pg")
     const database = new Pool({
@@ -296,7 +296,7 @@ test(
     } finally {
       const templateURL = new URL(process.env.TEMPLATE_SERVICE_DB)
       templateURL.hostname = "127.0.0.1"
-      templateURL.port = process.env.POSTGRES_PORT ?? templateURL.port
+      templateURL.port = process.env.POSTGRES_HOST_PORT ?? "5433"
       const templateDB = new Pool({ connectionString: templateURL.toString() })
       try {
         for (const app of apps)

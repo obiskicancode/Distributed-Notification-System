@@ -11,7 +11,7 @@ it("parses shared ports, flags, origins and credentials from one snapshot", () =
     NOTIFICATION_SERVICE_DB: "postgresql://database/notifications",
     TEMPLATE_SERVICE_DB: "postgresql://database/templates",
     MIGRATE_ON_STARTUP: "false",
-    REDIS_PASSWORD: "redis-test-password",
+    REDIS_URL: "rediss://dns:redis-test-password@redis:6379/0",
     OPERATOR_PUBLIC_KEY: "operator-public-key",
     APPLICATION_ENCRYPTION_KEY: "encryption-key",
   }
@@ -29,7 +29,7 @@ it("parses shared ports, flags, origins and credentials from one snapshot", () =
   expect(config.NOTIFICATION_SERVICE_DB).toBe(env.NOTIFICATION_SERVICE_DB)
   expect(config.TEMPLATE_SERVICE_DB).toBe(env.TEMPLATE_SERVICE_DB)
   expect(config.MIGRATE_ON_STARTUP).toBe(false)
-  expect(config.REDIS_PASSWORD).toBe(env.REDIS_PASSWORD)
+  expect(config.REDIS_URL).toBe(env.REDIS_URL)
   expect(config.OPERATOR_PUBLIC_KEY).toBe(env.OPERATOR_PUBLIC_KEY)
   expect(config.APPLICATION_ENCRYPTION_KEY).toBe(env.APPLICATION_ENCRYPTION_KEY)
   env.OPERATOR_PUBLIC_KEY = "changed-after-startup"
@@ -43,8 +43,7 @@ it("provides service defaults without empty origins or implicit private webhooks
   expect(config.EMAIL_SERVICE_PORT).toBe(3005)
   expect(config.PUSH_SERVICE_PORT).toBe(3006)
   expect(config.WEBHOOK_SERVICE_PORT).toBe(3007)
-  expect(config.REDIS_PORT).toBe(6379)
-  expect(config.REDIS_PASSWORD).toBeUndefined()
+  expect(config.REDIS_URL).toBeUndefined()
   expect(config.MIGRATE_ON_STARTUP).toBe(true)
   expect(config.CONSUL_PORT).toBe(8500)
   expect(config.ALLOWED_ORIGINS).toEqual([])

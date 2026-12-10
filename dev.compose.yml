@@ -23,10 +23,13 @@ services:
     ports:
       - "127.0.0.1:5672:5672" # AMQP
       - "127.0.0.1:15672:15672" # Dashboard
-    env_file:
-      - ./.env
+    entrypoint: ["bash", "/usr/local/bin/dns-dev-infra"]
+    command: ["rabbitmq-server"]
+    environment:
+      RABBITMQ_CONNECTION_URL: "${RABBITMQ_CONNECTION_URL:?Set RABBITMQ_CONNECTION_URL}"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./scripts/dev-infra-entrypoint.sh:/usr/local/bin/dns-dev-infra:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -61,13 +64,16 @@ services:
     image: postgres:17-alpine
     container_name: dns-postgres
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
-    env_file:
-      - ./.env
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    entrypoint: ["bash", "/usr/local/bin/dns-dev-infra"]
+    command: ["postgres"]
+    environment:
+      NOTIFICATION_SERVICE_DB: "${NOTIFICATION_SERVICE_DB:?Set NOTIFICATION_SERVICE_DB}"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./scripts/dev-infra-entrypoint.sh:/usr/local/bin/dns-dev-infra:ro
     healthcheck:
-      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      test: ["CMD-SHELL", 'pg_isready -d "$$NOTIFICATION_SERVICE_DB"']
       interval: 10s
       timeout: 10s
       retries: 10
@@ -84,7 +90,6 @@ services:
       NODE_ENV: development
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
-      REDIS_HOST: redis
     ports:
       - "${GATEWAY_SERVICE_PORT:-3003}:${GATEWAY_SERVICE_PORT:-3003}"
     env_file:

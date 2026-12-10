@@ -264,6 +264,12 @@ describe("Application API", () => {
         })
       ).statusCode,
     ).toBe(429)
+    expect(redis.client.eval).toHaveBeenLastCalledWith(expect.any(String), {
+      keys: [
+        expect.stringMatching(new RegExp(`^dns:application-rate:${appA.id}:`)),
+      ],
+      arguments: [],
+    })
   })
   /**
    * Exercises the embedded gateway document through Swagger's init script,

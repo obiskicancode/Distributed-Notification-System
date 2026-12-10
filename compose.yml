@@ -8,7 +8,7 @@ x-logging: &logging
 
 x-app: &app
   restart: unless-stopped
-  env_file: .env
+  env_file: &app-env-file "${COMPOSE_ENV_FILES:-.env}"
   environment:
     NODE_ENV: production
     MIGRATE_ON_STARTUP: "false"
@@ -30,7 +30,7 @@ x-app: &app
 x-migration: &migration
   profiles:
     - tools
-  env_file: .env
+  env_file: *app-env-file
   networks:
     - backend
   logging: *logging

@@ -9,11 +9,12 @@ import {
 } from "@nestjs/common"
 import { createClient } from "redis"
 
+export const redis_key = (key: string) => `dns:${key}`
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   readonly client: ReturnType<typeof createClient> = createClient({
-    socket: { host: config.REDIS_HOST, port: config.REDIS_PORT },
-    password: config.REDIS_PASSWORD,
+    url: config.REDIS_URL,
   })
 
   async onModuleInit() {
@@ -28,21 +29,21 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async get<T>(key: string): Promise<T | undefined> {
-    const value = await this.client.get(key)
+    const value = await this.client.get(redis_key(key))
     return value === null ? undefined : (JSON.parse(value) as T)
   }
 
   async set(key: string, value: unknown, ttl: number) {
-    await this.client.set(key, JSON.stringify(value), { PX: ttl })
+    await this.client.set(redis_key(key), JSON.stringify(value), { PX: ttl })
   }
 
   async del(key: string) {
-    await this.client.del(key)
+    await this.client.del(redis_key(key))
   }
 
   async reserve(key: string, value: unknown, ttl: number): Promise<boolean> {
     return (
-      (await this.client.set(key, JSON.stringify(value), {
+      (await this.client.set(redis_key(key), JSON.stringify(value), {
         NX: true,
         PX: ttl,
       })) === "OK"
@@ -61,7 +62,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       end
       return 0
     `,
-      { keys: [key], arguments: [delivery_id] },
+      { keys: [redis_key(key)], arguments: [delivery_id] },
     )
   }
 
@@ -89,7 +90,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       return 1
     `,
       {
-        keys: [key],
+        keys: [redis_key(key)],
         arguments: [delivery_id, JSON.stringify(update), String(ttl)],
       },
     )
