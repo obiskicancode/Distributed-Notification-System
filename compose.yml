@@ -9,7 +9,7 @@ x-logging: &logging
 x-app: &app
   restart: unless-stopped
   env_file: &app-env-file "${COMPOSE_ENV_FILES:-.env}"
-  environment:
+  environment: &app-environment
     NODE_ENV: production
     MIGRATE_ON_STARTUP: "false"
     CONSUL_HOST: consul
@@ -56,6 +56,16 @@ services:
       context: .
       dockerfile: services/gateway-service/Dockerfile
     container_name: dns-gateway
+    environment:
+      <<: *app-environment
+      OPERATOR_PUBLIC_KEY_FILE: /run/secrets/operator-public.pem
+    volumes:
+      - type: bind
+        source: "${OPERATOR_PUBLIC_KEY_PATH:-${HOME}/.config/dns/operator-public.pem}"
+        target: /run/secrets/operator-public.pem
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - "127.0.0.1:${GATEWAY_SERVICE_PORT:-3003}:${GATEWAY_SERVICE_PORT:-3003}"
     networks:

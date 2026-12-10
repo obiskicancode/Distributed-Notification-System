@@ -2,7 +2,7 @@
 
 Run commands from the repository root. Requires Docker Compose, Node.js 22+ and pnpm 10.24.0.
 
-Copy `.env.example` to `.env`. Replace the worker secret, RabbitMQ password and database credentials. Configure the operator Ed25519 public key in `OPERATOR_PUBLIC_KEY`; its private key stays on the operator’s machine. See [API onboarding](api.md) for key generation, signed registration and single-use activation. Set `APPLICATION_ENCRYPTION_KEY` to base64-encoded random key material of at least 32 bytes. Exactly 32 bytes are used directly; longer decoded keys are reduced with SHA-256 to a 32-byte AES key. Back up this key securely: it encrypts provider credentials and pending notification payloads; replacing it without migrating ciphertext makes those records unreadable. Application onboarding and configuration happen through HTTP; no operator CLI is required.
+Copy `.env.example` to `.env`. Replace the worker secret, RabbitMQ password and database credentials. See the [operator guide](operator-guide.md) to generate the Ed25519 keys and load the public PEM when starting the gateway. Set `APPLICATION_ENCRYPTION_KEY` to base64-encoded random key material of at least 32 bytes. Exactly 32 bytes are used directly; longer decoded keys are reduced with SHA-256 to a 32-byte AES key. Back up this key securely: it encrypts provider credentials and pending notification payloads; replacing it without migrating ciphertext makes those records unreadable. Application onboarding and configuration happen through HTTP; no operator CLI is required.
 
 For a fresh database volume, start PostgreSQL and create the template database before starting the application:
 

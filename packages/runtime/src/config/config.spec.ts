@@ -1,3 +1,7 @@
+import { generateKeyPairSync } from "node:crypto"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { create_config } from "./index"
 
 it("parses shared ports, flags, origins and credentials from one snapshot", () => {
@@ -48,4 +52,24 @@ it("provides service defaults without empty origins or implicit private webhooks
   expect(config.CONSUL_PORT).toBe(8500)
   expect(config.ALLOWED_ORIGINS).toEqual([])
   expect(config.WEBHOOK_ALLOW_PRIVATE).toBe(false)
+})
+
+it("uses the Ed25519 public PEM file in place of an inline operator key", () => {
+  const directory = mkdtempSync(join(tmpdir(), "dns-operator-key-"))
+  try {
+    const path = join(directory, "operator-public.pem")
+    const pem = generateKeyPairSync("ed25519")
+      .publicKey.export({ type: "spki", format: "pem" })
+      .toString()
+    writeFileSync(path, pem)
+    const env = {
+      OPERATOR_PUBLIC_KEY_FILE: path,
+      OPERATOR_PUBLIC_KEY: "legacy-inline-value",
+    }
+    expect(create_config(env).OPERATOR_PUBLIC_KEY).toBe(pem.trim())
+    writeFileSync(path, "invalid PEM")
+    expect(() => create_config(env)).toThrow("A public PEM key is required")
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })

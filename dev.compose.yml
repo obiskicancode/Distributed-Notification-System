@@ -88,6 +88,7 @@ services:
     container_name: dns-gateway
     environment:
       NODE_ENV: development
+      OPERATOR_PUBLIC_KEY: "${OPERATOR_PUBLIC_KEY:-}"
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
     ports:

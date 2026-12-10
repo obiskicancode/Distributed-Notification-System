@@ -11,7 +11,7 @@ Open [Swagger UI](http://localhost:3003/docs). Operator endpoints use signed req
 | Application management key   | Manages its own keys, configuration, templates and webhooks; also sends/queries notifications                                      |
 | Application delivery key     | Sends/queries notifications and reads templates; cannot manage keys or read audit events                                           |
 
-The gateway stores only the operator's public key (`OPERATOR_PUBLIC_KEY`). The former shared `PROVISIONING_TOKEN` is no longer accepted. Application credentials and the worker's `INTERNAL_SERVICE_SECRET` have separate purposes.
+The gateway uses the operator's public key to verify requests. A configured `OPERATOR_PUBLIC_KEY_FILE` takes precedence over an inline `OPERATOR_PUBLIC_KEY`. The former shared `PROVISIONING_TOKEN` is no longer accepted. Application credentials and the worker's `INTERNAL_SERVICE_SECRET` are separate. [Operator key setup](operator-guide.md#3-configure-the-gateways-public-key)
 
 1. The application owner generates an **Ed25519 signing key pair** and a separate **X25519 encryption key pair**, keeping both private keys locally. The operator verifies the owner's identity and obtains both public keys through a trusted channel. Accepting replacement public keys anonymously would defeat the theft protection.
 2. The operator signs `POST /api/v1/applications` with `name`, optional `rate_limit`, `signing_public_key` and `encryption_public_key`. Optional `expires_in_seconds` is 60–1800; the default is 900. The response contains `data.application` and `data.activation`. The application is pending, and no API key has been issued.

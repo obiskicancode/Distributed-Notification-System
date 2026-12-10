@@ -1,5 +1,16 @@
+import { readFileSync } from "node:fs"
 import breaker_filter from "../http/breaker-filter.js"
+import { public_key } from "../http/credential-proof.js"
 import "./load-env.js"
+
+function load_operator_public_key(env: NodeJS.ProcessEnv) {
+  const path = env.OPERATOR_PUBLIC_KEY_FILE?.trim()
+  if (!path) return env.OPERATOR_PUBLIC_KEY
+
+  const pem = readFileSync(path, "utf8").trim()
+  public_key(pem, "ed25519")
+  return pem
+}
 
 export function create_config(env: NodeJS.ProcessEnv) {
   const gateway_service_port = Number(env.GATEWAY_SERVICE_PORT ?? 3003)
@@ -36,7 +47,7 @@ export function create_config(env: NodeJS.ProcessEnv) {
     CONSUL_HOST: env.CONSUL_HOST!,
     CONSUL_PORT: Number(env.CONSUL_PORT ?? 8500),
 
-    OPERATOR_PUBLIC_KEY: env.OPERATOR_PUBLIC_KEY,
+    OPERATOR_PUBLIC_KEY: load_operator_public_key(env),
     INTERNAL_SERVICE_SECRET: env.INTERNAL_SERVICE_SECRET!,
     APPLICATION_ENCRYPTION_KEY: env.APPLICATION_ENCRYPTION_KEY,
     WEBHOOK_ALLOW_PRIVATE: env.WEBHOOK_ALLOW_PRIVATE === "true",

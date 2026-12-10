@@ -2,7 +2,7 @@
 
 Use this guide as the person administering the notification platform. An application owner follows the separate [application guide](application-guide.md). You may perform both roles for applications you own, using separate credentials for each role.
 
-The CLI calls the real HTTP API. It has no mock mode, default API address, or environment-based operator credentials. Private keys and management keys are read from explicitly selected local files. The gateway needs only `OPERATOR_PUBLIC_KEY` to verify administrative requests.
+The CLI calls the real HTTP API. It has no mock mode, default API address, or environment-based operator credentials. It reads private keys and management keys from explicitly selected local files. The gateway uses the operator's Ed25519 public PEM to verify administrative requests.
 
 ## 1. Prepare your workstation
 
@@ -37,16 +37,15 @@ The CLI generates real Ed25519 keys. It creates the private file with mode `0600
 
 ## 3. Configure the gateway's public key
 
-Generate a dotenv-compatible line containing the **public key only**:
+Production Compose mounts the public PEM from `~/.config/dns/operator-public.pem` on the Compose host. Set `OPERATOR_PUBLIC_KEY_PATH` if the PEM lives elsewhere. The gateway reads the mounted file at startup.
+
+For local development with Compose, load the PEM when starting the stack:
 
 ```sh
-node -e 'const fs = require("node:fs"); console.log("OPERATOR_PUBLIC_KEY=" + JSON.stringify(fs.readFileSync(process.argv[1], "utf8")))' \
-  .secrets/operator-public.pem
+OPERATOR_PUBLIC_KEY="$(cat .secrets/operator-public.pem)" make up-build
 ```
 
-Put that generated line into the gateway's server environment (`.env` for development, or your production configuration). Apply the configuration through your normal deployment process so the gateway loads the new public key.
-
-Do not put the private key, its path, an application management key, or a CLI target address in the gateway's environment. The CLI obtains the private-key path from `--operator-key` on each administrative command.
+When running the gateway directly, set `OPERATOR_PUBLIC_KEY_FILE` to the PEM path in the gateway process environment. Keep the operator private key on the operator host and pass its path to the CLI with `--operator-key`.
 
 Verify administrative access:
 
