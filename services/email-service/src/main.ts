@@ -18,9 +18,6 @@ const consul_config = {
   consul_port: config.CONSUL_PORT,
 }
 
-/**
- * Starts the email service, its queue consumer, and Consul registration.
- */
 const start = async () => {
   require_internal_secret()
   try {

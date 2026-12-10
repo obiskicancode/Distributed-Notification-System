@@ -2,9 +2,6 @@ import { IsIn, ValidateIf } from "class-validator"
 import { ApiPropertyOptional } from "@nestjs/swagger"
 import { PaginationDto } from "../../../common/dto/pagination.dto"
 
-/**
- * Notification list filters in addition to pagination.
- */
 export class NotificationListDto extends PaginationDto {
   @ApiPropertyOptional({
     enum: ["queued", "processing", "sent", "partially_sent", "failed"],

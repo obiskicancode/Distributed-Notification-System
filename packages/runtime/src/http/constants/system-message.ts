@@ -1,6 +1,3 @@
-/**
- * Human-readable messages shared across services.
- */
 export const OPERATION_SUCCESSFUL = "Operation completed successfully."
 export const FETCH_SUCCESSFUL = "Data retrieved successfully."
 export const CREATED_SUCCESSFUL = "Resource created successfully."

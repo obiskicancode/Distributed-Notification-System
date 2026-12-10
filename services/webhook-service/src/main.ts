@@ -8,13 +8,6 @@ import logger from "@dns/runtime/logging/logger"
 import { close_rabbitmq_connection } from "@dns/runtime/messaging/rabbitmq"
 import { setup_graceful_shutdown } from "@dns/runtime/shutdown"
 import { create_app } from "./app.js"
-/**
- * Entry point for the webhook delivery worker.
- *
- * It consumes webhook events, posts signed HTTP requests, reports outcomes to
- * the gateway, retries failures, serves a health endpoint, and registers with
- * Consul.
- */
 import { consume_webhooks } from "./consumers/webhook.consumer.js"
 async function start() {
   require_internal_secret()

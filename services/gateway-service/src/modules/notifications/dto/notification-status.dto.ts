@@ -12,18 +12,12 @@ import {
 } from "class-validator"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import { NotificationType } from "./notification.dto"
-/**
- * Request body used by workers to claim a delivery.
- */
 export class ClaimDeliveryDto {
   @ApiProperty({ enum: NotificationType })
   @IsEnum(NotificationType)
   notification_type: NotificationType
   @ApiProperty({ format: "uuid" }) @IsUUID() delivery_id: string
 }
-/**
- * Delivery outcome reported by a worker.
- */
 export class CompleteDeliveryDto {
   @ApiProperty({ format: "uuid" }) @IsUUID() delivery_id: string
   @ApiProperty({ format: "uuid" }) @IsUUID() attempt_id: string
@@ -43,9 +37,6 @@ export class CompleteDeliveryDto {
   @MaxLength(500)
   error?: string
 }
-/**
- * Webhook delivery outcome reported by the webhook worker.
- */
 export class WebhookResultDto {
   @ApiPropertyOptional({ type: "integer", minimum: 1, default: 1 })
   @IsOptional()

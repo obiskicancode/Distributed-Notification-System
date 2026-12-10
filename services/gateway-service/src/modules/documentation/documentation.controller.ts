@@ -4,9 +4,6 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger"
 import { Public } from "../../common/decorators/public.decorator"
 import { DOCUMENTATION_CACHE_KEY } from "./documentation.constants"
 
-/**
- * Reports the health of the unified Swagger gateway.
- */
 @ApiTags("Documentation")
 @Controller("swagger")
 export class SwaggerController {

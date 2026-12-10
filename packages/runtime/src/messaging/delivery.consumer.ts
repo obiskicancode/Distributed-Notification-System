@@ -14,21 +14,10 @@ import {
   get_rabbitmq_channel,
   publish_confirmed,
 } from "./rabbitmq.js"
-/**
- * Alias for the task shape consumed by delivery workers.
- */
 export type NotificationMessage = DeliveryTask
 
-/**
- * Raised when a queue message does not match the expected delivery schema.
- */
 export class MalformedNotificationError extends Error {}
 
-/**
- * Parses and validates a delivery queue message.
- *
- * @throws {MalformedNotificationError} When the message is invalid.
- */
 function parse_message(
   msg: ConsumeMessage,
   type: Channel,
@@ -149,12 +138,6 @@ export async function process_notification(
     }
   }
 }
-/**
- * Starts consuming notification messages for a delivery channel.
- *
- * @param type - Delivery channel to consume.
- * @param deliver - Channel-specific provider submission function.
- */
 export async function consume_notifications(
   type: Channel,
   deliver: (

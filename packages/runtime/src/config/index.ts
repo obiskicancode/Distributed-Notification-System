@@ -1,7 +1,17 @@
+import { readFileSync } from "node:fs"
 import breaker_filter from "../http/breaker-filter.js"
+import { public_key } from "../http/credential-proof.js"
 import "./load-env.js"
 
-/** Builds the shared runtime configuration from an environment snapshot. */
+function load_operator_public_key(env: NodeJS.ProcessEnv) {
+  const path = env.OPERATOR_PUBLIC_KEY_FILE?.trim()
+  if (!path) return env.OPERATOR_PUBLIC_KEY
+
+  const pem = readFileSync(path, "utf8").trim()
+  public_key(pem, "ed25519")
+  return pem
+}
+
 export function create_config(env: NodeJS.ProcessEnv) {
   const gateway_service_port = Number(env.GATEWAY_SERVICE_PORT ?? 3003)
   const is_dev = env.NODE_ENV === "development"
@@ -31,13 +41,13 @@ export function create_config(env: NodeJS.ProcessEnv) {
 
     NOTIFICATION_SERVICE_DB: env.NOTIFICATION_SERVICE_DB,
     TEMPLATE_SERVICE_DB: env.TEMPLATE_SERVICE_DB,
+    MIGRATE_ON_STARTUP: env.MIGRATE_ON_STARTUP !== "false",
 
-    REDIS_HOST: env.REDIS_HOST!,
-    REDIS_PORT: Number(env.REDIS_PORT ?? 6379),
+    REDIS_URL: env.REDIS_URL,
     CONSUL_HOST: env.CONSUL_HOST!,
     CONSUL_PORT: Number(env.CONSUL_PORT ?? 8500),
 
-    OPERATOR_PUBLIC_KEY: env.OPERATOR_PUBLIC_KEY,
+    OPERATOR_PUBLIC_KEY: load_operator_public_key(env),
     INTERNAL_SERVICE_SECRET: env.INTERNAL_SERVICE_SECRET!,
     APPLICATION_ENCRYPTION_KEY: env.APPLICATION_ENCRYPTION_KEY,
     WEBHOOK_ALLOW_PRIVATE: env.WEBHOOK_ALLOW_PRIVATE === "true",

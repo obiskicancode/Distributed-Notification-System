@@ -1,6 +1,5 @@
 name: distributed-notification-system
 services:
-  # Consul: Service Discovery
   consul:
     image: hashicorp/consul:1.16
     container_name: dns-consul
@@ -17,7 +16,6 @@ services:
       - dns-network
     restart: unless-stopped
 
-  # RabbitMQ: Message Broker
   rabbitmq:
     image: rabbitmq:4.1.0-alpine
     container_name: dns-rabbitmq
@@ -25,10 +23,13 @@ services:
     ports:
       - "127.0.0.1:5672:5672" # AMQP
       - "127.0.0.1:15672:15672" # Dashboard
-    env_file:
-      - ./.env
+    entrypoint: ["bash", "/usr/local/bin/dns-dev-infra"]
+    command: ["rabbitmq-server"]
+    environment:
+      RABBITMQ_CONNECTION_URL: "${RABBITMQ_CONNECTION_URL:?Set RABBITMQ_CONNECTION_URL}"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./scripts/dev-infra-entrypoint.sh:/usr/local/bin/dns-dev-infra:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -42,7 +43,6 @@ services:
           memory: 512M
     restart: unless-stopped
 
-  # Redis: Caching
   redis:
     image: redis:7.4.2-alpine
     container_name: dns-redis
@@ -60,18 +60,20 @@ services:
       - dns-network
     restart: unless-stopped
 
-  # PostgreSQL: Database
   postgres:
     image: postgres:17-alpine
     container_name: dns-postgres
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
-    env_file:
-      - ./.env
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    entrypoint: ["bash", "/usr/local/bin/dns-dev-infra"]
+    command: ["postgres"]
+    environment:
+      NOTIFICATION_SERVICE_DB: "${NOTIFICATION_SERVICE_DB:?Set NOTIFICATION_SERVICE_DB}"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./scripts/dev-infra-entrypoint.sh:/usr/local/bin/dns-dev-infra:ro
     healthcheck:
-      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      test: ["CMD-SHELL", 'pg_isready -d "$$NOTIFICATION_SERVICE_DB"']
       interval: 10s
       timeout: 10s
       retries: 10
@@ -86,9 +88,16 @@ services:
     container_name: dns-gateway
     environment:
       NODE_ENV: development
+      OPERATOR_PUBLIC_KEY_FILE: /run/secrets/operator-public.pem
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
-      REDIS_HOST: redis
+    volumes:
+      - type: bind
+        source: "${OPERATOR_PUBLIC_KEY_PATH:-${HOME}/.config/dns/operator-public.pem}"
+        target: /run/secrets/operator-public.pem
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - "${GATEWAY_SERVICE_PORT:-3003}:${GATEWAY_SERVICE_PORT:-3003}"
     env_file:

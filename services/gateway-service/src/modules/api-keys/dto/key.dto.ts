@@ -2,9 +2,6 @@ import { IsIn, IsInt, Min, Max, ValidateIf } from "class-validator"
 import { ApiPropertyOptional } from "@nestjs/swagger"
 import type { KeyRole } from "@dns/contracts"
 
-/**
- * Payload for issuing an application key.
- */
 export class RotateKeyDto {
   @ApiPropertyOptional({ default: 30, minimum: 1, maximum: 90 })
   @ValidateIf((_object, value) => value !== undefined)

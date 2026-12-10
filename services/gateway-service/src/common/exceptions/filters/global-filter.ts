@@ -16,9 +16,6 @@ import { StoreError } from "../../errors/store-error"
 import { config } from "@dns/runtime/config"
 import logger from "@dns/runtime/logging/logger"
 
-/**
- * Shape of the JSON body returned for every handled error.
- */
 interface ErrorResponse {
   success: false
   status_code: number
@@ -31,10 +28,6 @@ interface ErrorResponse {
   stack?: string
 }
 
-/**
- * Converts store, Nest, custom, and upstream Axios errors into the gateway's
- * standard error envelope and logs them by severity.
- */
 @Catch()
 export class GlobalFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {

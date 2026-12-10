@@ -10,9 +10,6 @@ import logger from "@dns/runtime/logging/logger"
 import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common"
 import { CustomException } from "../../common/exceptions/custom/custom-exceptions"
 
-/**
- * Registers the gateway with Consul on startup and removes it on shutdown.
- */
 @Injectable()
 export class ConsulProvider implements OnModuleInit, OnModuleDestroy {
   private consul_config = {

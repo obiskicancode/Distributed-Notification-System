@@ -1,14 +1,13 @@
+import { config } from "@dns/runtime/config"
 import * as SYSTEM_MESSAGES from "@dns/runtime/http/constants/system-message"
 import logger from "@dns/runtime/logging/logger"
 import { TemplateDataSource } from "./datasource.js"
 
-/**
- * Initializes the template data source if it is not already connected.
- */
-export const db_init = async () => {
+export const db_init = async (migrate_on_init = config.MIGRATE_ON_STARTUP) => {
   try {
     if (!TemplateDataSource.isInitialized) {
       await TemplateDataSource.initialize()
+      if (migrate_on_init) await TemplateDataSource.runMigrations()
 
       logger.info(SYSTEM_MESSAGES.DATABASE_INITIALIZED)
     }
@@ -18,9 +17,6 @@ export const db_init = async () => {
   }
 }
 
-/**
- * Closes the template data source if it is connected.
- */
 export const db_destroy = async () => {
   try {
     if (TemplateDataSource.isInitialized) {

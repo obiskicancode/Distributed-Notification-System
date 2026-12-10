@@ -4,9 +4,6 @@ import "reflect-metadata"
 import { DataSource } from "typeorm"
 import { Template } from "../../modules/templates/template.entity.js"
 
-/**
- * TypeORM data source for the template service.
- */
 export const TemplateDataSource = new DataSource({
   type: "postgres",
   uuidExtension: "pgcrypto",
@@ -16,6 +13,5 @@ export const TemplateDataSource = new DataSource({
   synchronize: false,
   entities: [Template],
   migrations: [ApplicationTemplates1760000000000],
-  migrationsRun: true,
   subscribers: [],
 })

@@ -35,9 +35,6 @@ export class ApplicationsRepository {
     return application
   }
 
-  /**
-   * Lists all applications ordered by creation time.
-   */
   async list_applications() {
     const { rows } = await this.database.pool.query<Row>(
       "SELECT id,name,enabled,activation_required,rate_limit,created_at FROM applications ORDER BY created_at",
@@ -60,9 +57,6 @@ export class ApplicationsRepository {
     return rows[0] as unknown as Application
   }
 
-  /**
-   * Enables or disables an application.
-   */
   async set_enabled(id: string, enabled: boolean) {
     await this.database.pool.query(
       "UPDATE applications SET enabled=$1 WHERE id=$2",
@@ -89,9 +83,6 @@ export class ApplicationsRepository {
     }
   }
 
-  /**
-   * Returns a paginated list of applications.
-   */
   async application_page(limit = 25, offset = 0) {
     pagination(limit, offset)
     const { rows } = await this.database.pool.query<Row>(
@@ -114,9 +105,6 @@ export class ApplicationsRepository {
     }
   }
 
-  /**
-   * Updates an application's name, rate limit, or enablement.
-   */
   async update_application(
     id: string,
     changes: { name?: string; rate_limit?: number; enabled?: boolean },

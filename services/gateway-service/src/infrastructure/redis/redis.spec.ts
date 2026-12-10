@@ -1,14 +1,13 @@
 import { RedisService } from "./redis.provider"
 import { config } from "@dns/runtime/config"
 
-const integration = process.env.TEST_REDIS_PORT ? describe : describe.skip
+const integration = process.env.TEST_REDIS_URL ? describe : describe.skip
 integration("Shared Redis reservations", () => {
   let a: RedisService
   let b: RedisService
   const key = `audit:${process.pid}`
   beforeAll(async () => {
-    config.REDIS_HOST = "127.0.0.1"
-    config.REDIS_PORT = Number(process.env.TEST_REDIS_PORT)
+    config.REDIS_URL = process.env.TEST_REDIS_URL
     a = new RedisService()
     b = new RedisService()
     await Promise.all([a.onModuleInit(), b.onModuleInit()])
@@ -27,6 +26,9 @@ integration("Shared Redis reservations", () => {
     ])
     expect(results.sort()).toEqual([false, true])
     await expect(b.get(key)).resolves.toEqual(record)
+    await expect(b.client.get(`dns:${key}`)).resolves.toBe(
+      JSON.stringify(record),
+    )
   })
   it("cannot release or update a newer delivery using a stale credential", async () => {
     await a.reserve(key, { delivery_id: "new", status: "pending" }, 60000)

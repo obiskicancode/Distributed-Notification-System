@@ -18,7 +18,10 @@ import {
 import { Reflector } from "@nestjs/core"
 import type { FastifyRequest } from "fastify"
 import type { AuditActor } from "../../infrastructure/database/audit"
-import { RedisService } from "../../infrastructure/redis/redis.provider"
+import {
+  redis_key,
+  RedisService,
+} from "../../infrastructure/redis/redis.provider"
 import { ApiKeysRepository } from "../../modules/api-keys/api-keys.repository"
 import {
   ACTIVATION_ONLY,
@@ -30,9 +33,6 @@ import { INTERNAL_ONLY_KEY } from "../decorators/internal.decorator"
 import { IS_PUBLIC_KEY } from "../decorators/public.decorator"
 import { StoreError } from "../errors/store-error"
 
-/**
- * Fastify request augmented with the authenticated application.
- */
 export type ApplicationRequest = FastifyRequest & {
   application: Application
   operator?: AuditActor
@@ -69,7 +69,10 @@ export class ApplicationGuard implements CanActivate {
       const minute = Math.floor(Date.now() / 60000)
       const count = await this.redis.client.eval(
         "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],120) end; return n",
-        { keys: [`activation-rate:${request.ip}:${minute}`], arguments: [] },
+        {
+          keys: [redis_key(`activation-rate:${request.ip}:${minute}`)],
+          arguments: [],
+        },
       )
       if (Number(count) > 30)
         throw new HttpException("Activation rate limit exceeded", 429)
@@ -129,7 +132,10 @@ export class ApplicationGuard implements CanActivate {
       const minute = Math.floor(Date.now() / 60000)
       const count = await this.redis.client.eval(
         "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],120) end; return n",
-        { keys: [`operator-rate:${fingerprint}:${minute}`], arguments: [] },
+        {
+          keys: [redis_key(`operator-rate:${fingerprint}:${minute}`)],
+          arguments: [],
+        },
       )
       if (Number(count) > 30)
         throw new HttpException("Operator rate limit exceeded", 429)
@@ -172,7 +178,9 @@ export class ApplicationGuard implements CanActivate {
     const allowed = await this.redis.client.eval(
       `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],120) end; return n`,
       {
-        keys: [`application-rate:${request.application.id}:${window}`],
+        keys: [
+          redis_key(`application-rate:${request.application.id}:${window}`),
+        ],
         arguments: [],
       },
     )

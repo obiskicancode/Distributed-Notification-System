@@ -13,10 +13,17 @@ import {
 } from "@nestjs/platform-fastify"
 import helmet from "helmet"
 import { AppModule } from "./app.module"
+import { Database } from "./infrastructure/database/database"
 
-/**
- * Creates and configures the API gateway, then starts listening.
- */
+async function migrate() {
+  const database = new Database()
+  try {
+    await database.initialize()
+  } finally {
+    await database.close()
+  }
+}
+
 async function bootstrap() {
   require_internal_secret()
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -78,4 +85,9 @@ async function bootstrap() {
   ])
 }
 
-void bootstrap()
+if (process.argv[2] === "migrate")
+  void migrate().catch(error => {
+    logger.error(error, "Gateway database migration failed")
+    process.exitCode = 1
+  })
+else void bootstrap()

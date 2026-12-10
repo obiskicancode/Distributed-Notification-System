@@ -1,4 +1,3 @@
-// CLI for the real HTTP API. Workstation credentials are explicit file arguments.
 import { readFile, open, unlink } from "node:fs/promises"
 import { generateKeyPairSync, randomUUID } from "node:crypto"
 import { parseArgs } from "node:util"

@@ -430,7 +430,6 @@ describe("HTTP application management", () => {
       secure: false,
       user: "smtp-user",
       password: "private-password",
-      from: "Orders <orders@example.test>",
     }
     const saved = await request(
       "PUT",

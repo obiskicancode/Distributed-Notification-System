@@ -5,9 +5,6 @@ import * as SYSTEM_MESSAGES from "./constants/system-message.js"
 import type { IError } from "@dns/contracts"
 import logger from "../logging/logger.js"
 
-/**
- * Shape of the JSON body returned for every handled error.
- */
 interface ErrorResponse {
   success: false
   status_code: number

@@ -21,15 +21,9 @@ import {
   versioned_template_schema,
 } from "./template.schemas.js"
 
-/**
- * Extracts the authenticated application ID supplied by the gateway.
- */
 const application_id = (request: FastifyRequest) =>
   request.headers["x-application-id"] as string
 
-/**
- * Selects the template channel from the query string, defaulting to email.
- */
 const template_type = (request: FastifyRequest) =>
   (request.query as { type?: string }).type === "PUSH"
     ? TemplateType.PUSH

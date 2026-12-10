@@ -39,11 +39,6 @@ export class ProviderConfigurationsRepository {
     return { config_id: id, kind }
   }
 
-  /**
-   * Returns the active configuration ID for a kind.
-   *
-   * @throws {StoreError} When the application has no active configuration.
-   */
   async configuration_id(application_id: string, kind: ConfigurationKind) {
     const { rows } = await this.database.pool.query<Row>(
       "SELECT id FROM application_configurations WHERE application_id=$1 AND kind=$2 AND active=TRUE",
@@ -54,9 +49,6 @@ export class ProviderConfigurationsRepository {
     return rows[0].id
   }
 
-  /**
-   * Loads and decrypts a configuration version.
-   */
   async configuration(
     id: string,
     application_id: string,
@@ -70,9 +62,6 @@ export class ProviderConfigurationsRepository {
     return unseal<Record<string, unknown>>(rows[0].ciphertext, application_id)
   }
 
-  /**
-   * Lists active configuration metadata for an application.
-   */
   async configurations(application_id: string) {
     const { rows } = await this.database.pool.query<Row>(
       "SELECT id AS config_id,kind,created_at FROM application_configurations WHERE application_id=$1 AND active=TRUE ORDER BY kind",
@@ -85,15 +74,12 @@ export class ProviderConfigurationsRepository {
     }))
   }
 
-  /**
-   * Returns non-sensitive configuration fields for inspection.
-   */
   async configuration_summary(application_id: string, kind: ConfigurationKind) {
     const id = await this.configuration_id(application_id, kind)
     const configuration = await this.configuration(id, application_id, kind)
     const fields =
       kind === "email"
-        ? ["host", "port", "secure", "require_tls", "user", "from"]
+        ? ["host", "port", "secure", "require_tls", "user"]
         : kind === "push"
           ? ["project_id", "client_email"]
           : ["url"]

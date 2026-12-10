@@ -16,9 +16,6 @@ const shared_template_properties = {
   updated_at: { type: "string", format: "date-time" },
 }
 
-/**
- * Response schema for listing all application templates.
- */
 export const templates_schema = {
   description: "Get all templates",
   tags: ["Templates"],
@@ -51,9 +48,6 @@ export const templates_schema = {
   },
 }
 
-/**
- * Response schema for fetching the latest template by name and channel.
- */
 export const template_schema = {
   description: "Get the latest application template by name and channel",
   querystring: {
@@ -84,9 +78,6 @@ export const template_schema = {
   },
 }
 
-/**
- * Response schema for fetching a specific template version.
- */
 export const versioned_template_schema = {
   ...template_schema,
   description: "Get a template by name and version",
@@ -100,9 +91,6 @@ export const versioned_template_schema = {
   },
 }
 
-/**
- * Request and response schema for creating a template.
- */
 export const create_template_schema = {
   description: "Create a new template",
   tags: ["Templates"],
@@ -135,9 +123,6 @@ export const create_template_schema = {
   },
 }
 
-/**
- * Request and response schema for creating a new template version.
- */
 export const update_template_schema = {
   description: "Create a new immutable version from a template",
   tags: ["Templates"],
@@ -175,9 +160,6 @@ export const update_template_schema = {
   },
 }
 
-/**
- * Request and response schema for deleting a template.
- */
 export const delete_template_schema = {
   description: "Delete template",
   tags: ["Templates"],

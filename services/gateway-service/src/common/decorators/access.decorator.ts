@@ -3,9 +3,6 @@ import { ApiHeader, ApiResponse, ApiSecurity } from "@nestjs/swagger"
 export const OPERATOR_ONLY = "operatorOnly"
 export const MANAGEMENT_ONLY = "managementOnly"
 
-/**
- * Restricts an operator route to a signed operator request.
- */
 export const OperatorOnly = () =>
   applyDecorators(
     SetMetadata(OPERATOR_ONLY, true),
@@ -25,9 +22,6 @@ export const OperatorOnly = () =>
       description: "Valid signed operator request required",
     }),
   )
-/**
- * Restricts an application route to a management-role API key.
- */
 export const ManagementOnly = () =>
   applyDecorators(
     SetMetadata(MANAGEMENT_ONLY, true),

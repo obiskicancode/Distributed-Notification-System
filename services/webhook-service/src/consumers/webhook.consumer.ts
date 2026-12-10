@@ -10,13 +10,6 @@ import {
 import { worker_api } from "@dns/runtime/service-clients/gateway"
 import type { ConsumeMessage } from "amqplib"
 import { isAxiosError } from "axios"
-/**
- * Entry point for the webhook delivery worker.
- *
- * It consumes webhook events, posts signed HTTP requests, reports outcomes to
- * the gateway, retries failures, serves a health endpoint, and registers with
- * Consul.
- */
 export async function consume_webhooks() {
   const ch = await get_rabbitmq_channel(config.RABBITMQ_CONNECTION_URL)
   await assert_notification_queues(ch)

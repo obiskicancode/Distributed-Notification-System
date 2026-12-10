@@ -1,6 +1,3 @@
-/**
- * Construction options for an {@link AppError}.
- */
 interface AppErrorOptions {
   message: string
   status_code: number

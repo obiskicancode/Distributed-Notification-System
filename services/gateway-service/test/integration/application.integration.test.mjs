@@ -66,6 +66,7 @@ test(
       const input = {
         request_id: randomUUID(),
         notification_type: "email",
+        from: "Orders <orders@example.com>",
         recipient: { email: "test@example.com" },
         template_code: "welcome",
         variables: { name: "Ada" },
@@ -120,6 +121,7 @@ test(
       assert.equal(unpublished[0].published_at, null)
       const claim = await store.claim_delivery(item.message)
       assert.equal(claim.state, "claimed")
+      assert.equal(claim.task.from, input.from)
       assert.equal((await store.claim_delivery(item.message)).state, "busy")
       await store.configure(a.id, "email", { password: "rotated-A" })
       assert.equal(claim.task.provider_config_id, configA.config_id)

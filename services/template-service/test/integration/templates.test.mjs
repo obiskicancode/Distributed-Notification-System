@@ -13,6 +13,9 @@ test(
     const { TemplateDataSource: db } = await import(
       "../../dist/infrastructure/database/datasource.js"
     )
+    const { db_init } = await import(
+      "../../dist/infrastructure/database/lifecycle.js"
+    )
     const { create_template, find_template, delete_template } = await import(
       "../../dist/modules/templates/template.repository.js"
     )
@@ -21,7 +24,7 @@ test(
     )
     const app = randomUUID(),
       other = randomUUID()
-    await db.initialize()
+    await db_init()
     try {
       assert.deepEqual(await db.runMigrations(), [])
       const first = await create_template(app, {

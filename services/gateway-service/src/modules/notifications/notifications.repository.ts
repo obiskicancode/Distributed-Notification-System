@@ -69,6 +69,7 @@ export class NotificationsRepository {
       await this.database.transaction(async c => {
         const payload = seal(
           {
+            from: input.from,
             recipient: input.recipient,
             template,
             variables: input.variables,
@@ -105,9 +106,6 @@ export class NotificationsRepository {
     return await this.get_notification(id, application_id)
   }
 
-  /**
-   * Loads a notification scoped to its owning application.
-   */
   async get_notification(id: string, application_id: string) {
     const { rows } = await this.database.pool.query<Row>(
       "SELECT * FROM notifications WHERE id=$1 AND application_id=$2",
@@ -157,7 +155,7 @@ export class NotificationsRepository {
           ...unseal<
             Pick<
               DeliveryTask,
-              "recipient" | "template" | "variables" | "priority"
+              "from" | "recipient" | "template" | "variables" | "priority"
             >
           >(row.payload, row.application_id),
         },
@@ -186,7 +184,10 @@ export class NotificationsRepository {
       if (row.attempt_id !== result.attempt_id) return { retry: false }
       if (row.status === "queued") return { retry: true }
       const payload = unseal<
-        Pick<DeliveryTask, "recipient" | "template" | "variables" | "priority">
+        Pick<
+          DeliveryTask,
+          "from" | "recipient" | "template" | "variables" | "priority"
+        >
       >(row.payload, row.application_id)
       const tokens = payload.recipient.push_tokens ?? []
       const remaining = result.failed_tokens ?? []
@@ -233,10 +234,6 @@ export class NotificationsRepository {
     })
   }
 
-  /**
-   * Returns a paginated notification list, optionally filtered by status and
-   * channel.
-   */
   async notification_page(
     application_id: string,
     limit = 25,

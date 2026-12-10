@@ -1,9 +1,6 @@
 import type { FastifyDynamicSwaggerOptions } from "@fastify/swagger"
 import error_response_schema from "./schemas/error-response-schema.js"
 
-/**
- * OpenAPI security schemes shared by the internal services.
- */
 export const service_security_schemes = {
   "internal-service": {
     type: "apiKey" as const,

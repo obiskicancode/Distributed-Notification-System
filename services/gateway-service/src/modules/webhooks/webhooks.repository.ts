@@ -16,9 +16,6 @@ export class WebhooksRepository {
     private readonly outbox: OutboxRepository,
   ) {}
 
-  /**
-   * Returns a paginated list of webhook delivery outcomes.
-   */
   async webhook_page(application_id: string, limit = 25, offset = 0) {
     pagination(limit, offset)
     const { rows } = await this.database.pool.query<Row>(
@@ -45,9 +42,6 @@ export class WebhooksRepository {
     }
   }
 
-  /**
-   * Loads a webhook delivery together with its signed event payload.
-   */
   async webhook_details(application_id: string, id: string) {
     const { rows } = await this.database.pool.query<Row>(
       "SELECT id,notification_id,config_id,status,attempts,error,generation,event,created_at,updated_at FROM webhook_deliveries WHERE application_id=$1 AND id=$2",
@@ -98,9 +92,6 @@ export class WebhooksRepository {
     })
   }
 
-  /**
-   * Loads the worker-facing view of a webhook delivery.
-   */
   async webhook(id: string) {
     const { rows } = await this.database.pool.query<Row>(
       "SELECT * FROM webhook_deliveries WHERE id=$1",

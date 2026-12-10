@@ -10,9 +10,6 @@ export interface Service {
   ServiceTags: string[]
 }
 
-/**
- * Error shape understood by the shared error handlers.
- */
 export interface IError extends Error {
   status: false
   message: string

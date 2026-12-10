@@ -150,8 +150,7 @@ export function decrypt_key<T>(
   const shared = diffieHellman({
     privateKey:
       typeof private_key === "string"
-        ? // createPrivateKey is imported below to keep the accepted type explicit.
-          createPrivateKey(private_key)
+        ? createPrivateKey(private_key)
         : private_key,
     publicKey: public_key(envelope.ephemeral_public_key, "x25519"),
   })

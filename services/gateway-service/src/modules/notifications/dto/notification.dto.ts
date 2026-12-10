@@ -11,23 +11,19 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from "class-validator"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
-/**
- * Notification channels accepted by the public API.
- */
 export enum NotificationType {
   EMAIL = "email",
   PUSH = "push",
 }
 
-/**
- * Destination for a notification: an email address or push tokens.
- */
 export class RecipientDto {
   @ApiPropertyOptional({ format: "email" })
   @IsOptional()
@@ -44,13 +40,22 @@ export class RecipientDto {
   @MaxLength(4096, { each: true })
   push_tokens?: string[]
 }
-/**
- * Payload for accepting a notification for asynchronous delivery.
- */
 export class CreateNotificationDto {
   @ApiProperty({ enum: NotificationType })
   @IsEnum(NotificationType)
   notification_type: NotificationType
+  @ApiPropertyOptional({
+    example: "Orders <notifications@example.com>",
+    description: "Required for email notifications. Omit for push.",
+    maxLength: 320,
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEmail({ allow_display_name: true })
+  @MaxLength(320)
+  @Matches(/^(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|[^",:;\r\n])+$/u, {
+    message: "from must contain a single sender mailbox",
+  })
+  from?: string
   @ApiProperty({
     type: RecipientDto,
     description:

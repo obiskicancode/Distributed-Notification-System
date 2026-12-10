@@ -2,9 +2,6 @@ import { ApiPropertyOptional } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import { IsInt, Max, Min, ValidateIf } from "class-validator"
 
-/**
- * Common limit and offset query parameters.
- */
 export class PaginationDto {
   @ApiPropertyOptional({
     type: "integer",

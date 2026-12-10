@@ -9,13 +9,12 @@ import {
 } from "@nestjs/common"
 import { createClient } from "redis"
 
-/**
- * Redis-backed cache and atomic coordination primitives used by the gateway.
- */
+export const redis_key = (key: string) => `dns:${key}`
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   readonly client: ReturnType<typeof createClient> = createClient({
-    socket: { host: config.REDIS_HOST, port: config.REDIS_PORT },
+    url: config.REDIS_URL,
   })
 
   async onModuleInit() {
@@ -29,34 +28,22 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     if (this.client.isOpen) await this.client.quit()
   }
 
-  /**
-   * Reads and JSON-decodes a cached value.
-   */
   async get<T>(key: string): Promise<T | undefined> {
-    const value = await this.client.get(key)
+    const value = await this.client.get(redis_key(key))
     return value === null ? undefined : (JSON.parse(value) as T)
   }
 
-  /**
-   * Stores a JSON value with a millisecond TTL.
-   */
   async set(key: string, value: unknown, ttl: number) {
-    await this.client.set(key, JSON.stringify(value), { PX: ttl })
+    await this.client.set(redis_key(key), JSON.stringify(value), { PX: ttl })
   }
 
-  /**
-   * Deletes a cache key.
-   */
   async del(key: string) {
-    await this.client.del(key)
+    await this.client.del(redis_key(key))
   }
 
-  /**
-   * Atomically reserves a key when it does not already exist.
-   */
   async reserve(key: string, value: unknown, ttl: number): Promise<boolean> {
     return (
-      (await this.client.set(key, JSON.stringify(value), {
+      (await this.client.set(redis_key(key), JSON.stringify(value), {
         NX: true,
         PX: ttl,
       })) === "OK"
@@ -75,7 +62,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       end
       return 0
     `,
-      { keys: [key], arguments: [delivery_id] },
+      { keys: [redis_key(key)], arguments: [delivery_id] },
     )
   }
 
@@ -103,7 +90,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       return 1
     `,
       {
-        keys: [key],
+        keys: [redis_key(key)],
         arguments: [delivery_id, JSON.stringify(update), String(ttl)],
       },
     )
@@ -111,9 +98,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-/**
- * Global module providing the Redis service.
- */
 @Global()
 @Module({ providers: [RedisService], exports: [RedisService] })
 export class RedisModule {}

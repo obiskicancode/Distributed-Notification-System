@@ -6,7 +6,6 @@ import { management_migrations, migrations } from "./migrations"
 export class Database {
   private connection?: Pool
 
-  /** Lazily creates the shared PostgreSQL connection pool. */
   get pool(): Pool {
     if (!this.connection) {
       if (!config.NOTIFICATION_SERVICE_DB)
@@ -22,7 +21,6 @@ export class Database {
 
   /** Applies restart-safe schema changes atomically under an advisory lock. */
   async initialize(): Promise<void> {
-    encryption_key()
     const c = await this.pool.connect()
     try {
       await c.query("BEGIN")
@@ -43,7 +41,6 @@ export class Database {
     }
   }
 
-  /** Closes the connection pool if it was opened. */
   async close() {
     if (this.connection) await this.connection.end()
   }
@@ -69,7 +66,8 @@ export class Database {
     }
   }
   async onModuleInit() {
-    await this.initialize()
+    encryption_key()
+    if (config.MIGRATE_ON_STARTUP) await this.initialize()
   }
   async onApplicationShutdown() {
     await this.close()

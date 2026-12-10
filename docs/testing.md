@@ -19,7 +19,7 @@ Optional broker/Redis checks:
 
 ```sh
 TEST_RABBITMQ_URL=amqp://user:password@localhost:5672 pnpm test:broker
-TEST_REDIS_PORT=6379 pnpm test
+TEST_REDIS_URL=redis://localhost:6379 pnpm test
 ```
 
 Use disposable infrastructure for integration checks. Unit/HTTP tests mock delivery providers; real SMTP/FCM delivery requires valid application credentials and an authorized destination.
