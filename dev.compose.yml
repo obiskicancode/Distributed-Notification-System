@@ -88,9 +88,16 @@ services:
     container_name: dns-gateway
     environment:
       NODE_ENV: development
-      OPERATOR_PUBLIC_KEY: "${OPERATOR_PUBLIC_KEY:-}"
+      OPERATOR_PUBLIC_KEY_FILE: /run/secrets/operator-public.pem
       SERVICE_DISCOVERY_USE_LOCALHOST: "false"
       CONSUL_HOST: consul
+    volumes:
+      - type: bind
+        source: "${OPERATOR_PUBLIC_KEY_PATH:-${HOME}/.config/dns/operator-public.pem}"
+        target: /run/secrets/operator-public.pem
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - "${GATEWAY_SERVICE_PORT:-3003}:${GATEWAY_SERVICE_PORT:-3003}"
     env_file:

@@ -23,9 +23,10 @@ The examples use `http://localhost:3003` for a gateway on your machine. For a de
 ## 2. Generate the operator signing key pair
 
 ```sh
+install -d -m 700 "$HOME/.config/dns"
 pnpm app operator-keygen \
-  .secrets/operator-private.pem \
-  .secrets/operator-public.pem
+  "$HOME/.config/dns/operator-private.pem" \
+  "$HOME/.config/dns/operator-public.pem"
 ```
 
 | File                   | Keep it where?                                                 | Purpose                       |
@@ -37,13 +38,7 @@ The CLI generates real Ed25519 keys. It creates the private file with mode `0600
 
 ## 3. Configure the gateway's public key
 
-Production Compose mounts the public PEM from `~/.config/dns/operator-public.pem` on the Compose host. Set `OPERATOR_PUBLIC_KEY_PATH` if the PEM lives elsewhere. The gateway reads the mounted file at startup.
-
-For local development with Compose, load the PEM when starting the stack:
-
-```sh
-OPERATOR_PUBLIC_KEY="$(cat .secrets/operator-public.pem)" make up-build
-```
+Development and production Compose mount `~/.config/dns/operator-public.pem` from the Compose host. Generate the public PEM before starting the stack. Set `OPERATOR_PUBLIC_KEY_PATH` when using a different file. Only the gateway mounts the PEM, and it reads it at startup.
 
 When running the gateway directly, set `OPERATOR_PUBLIC_KEY_FILE` to the PEM path in the gateway process environment. Keep the operator private key on the operator host and pass its path to the CLI with `--operator-key`.
 
@@ -52,7 +47,7 @@ Verify administrative access:
 ```sh
 pnpm app list \
   --url http://localhost:3003 \
-  --operator-key .secrets/operator-private.pem
+  --operator-key "$HOME/.config/dns/operator-private.pem"
 ```
 
 The CLI signs each request with a fresh timestamp and nonce. It sends the signature, never the private key. A `503` indicating operator authentication is not configured means the gateway has no valid public key. A `401` can mean the wrong private/public pair, stale clocks, or a replayed request. Keep the operator, gateway and PostgreSQL clocks synchronized.
@@ -75,7 +70,7 @@ Save it as `.secrets/orders-public.json` in this example. Verify the owner's ide
 ```sh
 pnpm app create "Orders" .secrets/orders-public.json 100 \
   --url http://localhost:3003 \
-  --operator-key .secrets/operator-private.pem \
+  --operator-key "$HOME/.config/dns/operator-private.pem" \
   --output .secrets/orders-activation.json
 ```
 
@@ -96,7 +91,7 @@ To issue a fresh grant after expiry, response loss, or an owner key change:
 ```sh
 pnpm app reissue-activation APPLICATION_ID .secrets/orders-public.json \
   --url http://localhost:3003 \
-  --operator-key .secrets/operator-private.pem \
+  --operator-key "$HOME/.config/dns/operator-private.pem" \
   --output .secrets/orders-activation-2.json
 ```
 
@@ -107,7 +102,7 @@ To cancel an unused grant without replacing it:
 ```sh
 pnpm app revoke-activation APPLICATION_ID ACTIVATION_ID \
   --url http://localhost:3003 \
-  --operator-key .secrets/operator-private.pem
+  --operator-key "$HOME/.config/dns/operator-private.pem"
 ```
 
 A consumed grant cannot be redeemed again. If activation succeeded but the owner lost its returned management key, reissue a grant; the server cannot retrieve the old plaintext key.
@@ -119,7 +114,7 @@ Revoking one stolen management key does not revoke other keys an attacker may al
 ```sh
 pnpm app revoke-all-keys APPLICATION_ID \
   --url http://localhost:3003 \
-  --operator-key .secrets/operator-private.pem
+  --operator-key "$HOME/.config/dns/operator-private.pem"
 ```
 
 Then reissue an activation to the verified owner. If the application is disabled, re-enable it before activation:
@@ -127,7 +122,7 @@ Then reissue an activation to the verified owner. If the application is disabled
 ```sh
 pnpm app enable APPLICATION_ID \
   --url http://localhost:3003 \
-  --operator-key .secrets/operator-private.pem
+  --operator-key "$HOME/.config/dns/operator-private.pem"
 ```
 
 Use `disable APPLICATION_ID` with the same options to stop application API-key access. Disabling is reversible; explicit key revocation remains permanent. Accepted notification jobs may continue processing.
@@ -139,7 +134,7 @@ For one application:
 ```sh
 pnpm app audit APPLICATION_ID \
   --url http://localhost:3003 \
-  --operator-key .secrets/operator-private.pem \
+  --operator-key "$HOME/.config/dns/operator-private.pem" \
   --limit 100 --offset 0
 ```
 
